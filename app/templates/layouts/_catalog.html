@@ -1,0 +1,172 @@
+{# Layout: Catalog — automotive, construction, interior design, tailoring, printing, agriculture, digital #}
+{# Specs/features-focused cards with detail tags and filterable categories #}
+
+<style>
+    .catalog-grid {
+        display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        gap: 1.25rem;
+    }
+    @media (max-width: 600px) { .catalog-grid { grid-template-columns: 1fr; } }
+
+    .catalog-card {
+        background: var(--bg-card); border: 1px solid var(--border);
+        border-radius: var(--radius-lg); overflow: hidden;
+        transition: all 0.35s; display: flex; flex-direction: column;
+    }
+    .catalog-card:hover { border-color: var(--border-hover); transform: translateY(-3px); box-shadow: 0 10px 35px rgba(0,0,0,0.12); }
+    .catalog-card-image { width: 100%; aspect-ratio: 4/3; overflow: hidden; position: relative; }
+    .catalog-card-image img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.4s; }
+    .catalog-card:hover .catalog-card-image img { transform: scale(1.03); }
+    .catalog-card-image-placeholder {
+        width: 100%; height: 100%; display: flex; align-items: center;
+        justify-content: center; font-size: 3rem;
+        background: linear-gradient(135deg, var(--bg-secondary), var(--bg-card));
+    }
+    .catalog-card-badge {
+        position: absolute; top: 0.75rem; left: 0.75rem;
+        padding: 0.25rem 0.7rem; background: rgba(0,0,0,0.5);
+        backdrop-filter: blur(10px); border-radius: var(--radius-full);
+        font-size: 0.68rem; font-weight: 700; color: rgba(255,255,255,0.9);
+        text-transform: uppercase; letter-spacing: 0.05em;
+    }
+    .catalog-body { padding: 1.25rem; display: flex; flex-direction: column; flex: 1; }
+    .catalog-category {
+        font-size: 0.68rem; font-weight: 700; text-transform: uppercase;
+        letter-spacing: 0.08em; color: var(--accent-1); margin-bottom: 0.4rem;
+    }
+    .catalog-name { font-size: 1.05rem; font-weight: 800; letter-spacing: -0.01em; margin-bottom: 0.4rem; }
+    .catalog-desc {
+        font-size: 0.82rem; color: var(--text-secondary); line-height: 1.55;
+        margin-bottom: 0.85rem;
+        display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    }
+    .catalog-specs {
+        display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 1rem;
+    }
+    .catalog-spec {
+        padding: 0.25rem 0.65rem; background: var(--bg-secondary);
+        border: 1px solid var(--border); border-radius: var(--radius);
+        font-size: 0.7rem; font-weight: 600; color: var(--text-secondary);
+        display: flex; align-items: center; gap: 0.3rem;
+    }
+    .catalog-spec-icon { font-size: 0.8rem; }
+    .catalog-footer {
+        display: flex; align-items: center; justify-content: space-between;
+        gap: 1rem; padding-top: 0.85rem; border-top: 1px solid var(--border);
+        margin-top: auto;
+    }
+    .catalog-price {
+        font-size: 1.2rem; font-weight: 900;
+        background: var(--gradient-accent); -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent; background-clip: text;
+    }
+    .catalog-actions { display: flex; gap: 0.5rem; }
+    .catalog-detail-btn {
+        padding: 0.55rem 1rem; background: transparent;
+        border: 1px solid var(--border); border-radius: var(--radius);
+        color: var(--text-primary); font-size: 0.78rem; font-weight: 600;
+        text-decoration: none; transition: all 0.25s;
+    }
+    .catalog-detail-btn:hover { border-color: var(--border-hover); background: var(--bg-secondary); }
+    .catalog-cta {
+        padding: 0.55rem 1.2rem; background: var(--gradient-accent); color: white;
+        border-radius: var(--radius); font-size: 0.78rem; font-weight: 700;
+        text-decoration: none; transition: all 0.3s;
+    }
+    .catalog-cta:hover { box-shadow: 0 4px 15px rgba(0,0,0,0.2); transform: translateY(-1px); }
+
+    /* Summary bar */
+    .catalog-summary {
+        display: flex; gap: 1.5rem; padding: 1rem 1.5rem; margin-bottom: 1.5rem;
+        background: var(--bg-card); border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+    }
+    .catalog-summary-stat { display: flex; flex-direction: column; }
+    .catalog-summary-value { font-size: 1.1rem; font-weight: 800; }
+    .catalog-summary-label { font-size: 0.72rem; color: var(--text-muted); font-weight: 600; }
+</style>
+
+<div class="container">
+    <div class="section-header">
+        <h2 class="section-title">{{ catalog_label }}</h2>
+        <span class="section-count">{{ products | length }} items</span>
+    </div>
+
+    {% set categories = products | map(attribute='category') | select('string') | unique | sort | list %}
+
+    <div class="catalog-summary">
+        <div class="catalog-summary-stat">
+            <div class="catalog-summary-value">{{ products | length }}</div>
+            <div class="catalog-summary-label">Total Items</div>
+        </div>
+        <div class="catalog-summary-stat">
+            <div class="catalog-summary-value">{{ categories | length }}</div>
+            <div class="catalog-summary-label">Categories</div>
+        </div>
+        <div class="catalog-summary-stat">
+            <div class="catalog-summary-value">{{ products | selectattr('quantity', 'none') | list | length + products | selectattr('quantity', 'gt', 0) | list | length }}</div>
+            <div class="catalog-summary-label">In Stock</div>
+        </div>
+    </div>
+
+    {% if categories | length > 1 %}
+    <div class="category-filters">
+        <button class="cat-pill active" onclick="filterCategory('all', this)">All</button>
+        {% for cat in categories %}
+        <button class="cat-pill" onclick="filterCategory('{{ cat }}', this)">{{ cat }}</button>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="catalog-grid">
+        {% for product in products %}
+        <div class="catalog-card" data-category="{{ product.category or '' }}" style="animation-delay: {{ loop.index0 * 0.06 }}s">
+            <div class="catalog-card-image">
+                {% if product.image_path %}
+                <img src="{{ product.image_path | to_media_url }}" alt="{{ product.name }}" loading="lazy">
+                {% else %}
+                <div class="catalog-card-image-placeholder">📋</div>
+                {% endif %}
+                {% if product.category %}
+                <span class="catalog-card-badge">{{ product.category }}</span>
+                {% endif %}
+            </div>
+            <div class="catalog-body">
+                {% if product.category %}
+                <div class="catalog-category">{{ product.category }}</div>
+                {% endif %}
+                <div class="catalog-name">{{ product.name }}</div>
+                {% if product.description %}
+                <div class="catalog-desc">{{ product.description }}</div>
+                {% endif %}
+                <div class="catalog-specs">
+                    {% if product.quantity is not none %}
+                    <span class="catalog-spec"><span class="catalog-spec-icon">📦</span> {{ product.quantity }} in stock</span>
+                    {% else %}
+                    <span class="catalog-spec"><span class="catalog-spec-icon">✅</span> Available</span>
+                    {% endif %}
+                    <span class="catalog-spec"><span class="catalog-spec-icon">🔒</span> Verified</span>
+                    <span class="catalog-spec"><span class="catalog-spec-icon">🚚</span> Delivery</span>
+                </div>
+                <div class="catalog-footer">
+                    <div class="catalog-price">₦{{ "{:,.0f}".format(product.price) }}</div>
+                    <div class="catalog-actions">
+                        <a href="/store/{{ business.slug }}/product/{{ product.id }}" class="catalog-detail-btn">Details</a>
+                        {% if product.quantity is none or product.quantity > 0 %}
+                        <a href="/store/{{ business.slug }}/checkout/{{ product.id }}" class="catalog-cta">{{ cta_label }}</a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    {% if not products %}
+    <div class="empty">
+        <div class="empty-icon">📋</div>
+        <h3>Catalog Coming Soon</h3>
+        <p>Our catalog is being prepared. Check back soon!</p>
+    </div>
+    {% endif %}
+</div>

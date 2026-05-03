@@ -1,0 +1,151 @@
+{# Layout: Menu (Food & Beverage) — bakeries, restaurants, drinks, catering #}
+{# Shows items grouped by category in a menu-card style #}
+
+<style>
+    .menu-section { margin-bottom: 2.5rem; }
+    .menu-category-header {
+        font-size: 1.35rem; font-weight: 800; letter-spacing: -0.02em;
+        margin-bottom: 1.25rem; padding-bottom: 0.75rem;
+        border-bottom: 2px solid var(--accent-1); display: flex;
+        align-items: center; gap: 0.6rem;
+    }
+    .menu-category-icon { font-size: 1.4rem; }
+    .menu-items { display: flex; flex-direction: column; gap: 1rem; }
+    .menu-item {
+        display: flex; gap: 1.25rem; padding: 1.25rem;
+        background: var(--bg-card); border: 1px solid var(--border);
+        border-radius: var(--radius-lg); transition: all 0.3s;
+        text-decoration: none; color: inherit; cursor: pointer;
+    }
+    .menu-item:hover { border-color: var(--border-hover); transform: translateY(-2px); box-shadow: 0 8px 30px rgba(0,0,0,0.15); }
+    .menu-item-image {
+        width: 110px; height: 110px; border-radius: var(--radius);
+        overflow: hidden; flex-shrink: 0;
+    }
+    .menu-item-image img { width: 100%; height: 100%; object-fit: cover; }
+    .menu-item-image-placeholder {
+        width: 100%; height: 100%; display: flex; align-items: center;
+        justify-content: center; background: var(--bg-card); font-size: 2.5rem;
+    }
+    .menu-item-info { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+    .menu-item-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: 0.3rem; }
+    .menu-item-name { font-size: 1.05rem; font-weight: 700; letter-spacing: -0.01em; }
+    .menu-item-price {
+        font-weight: 800; font-size: 1rem; white-space: nowrap;
+        background: var(--gradient-accent); -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent; background-clip: text;
+    }
+    .menu-item-desc { font-size: 0.85rem; color: var(--text-secondary); line-height: 1.55; margin-bottom: 0.6rem; }
+    .menu-item-cta {
+        align-self: flex-start; padding: 0.5rem 1.2rem;
+        background: var(--gradient-accent); color: white;
+        border-radius: var(--radius-full); font-size: 0.78rem;
+        font-weight: 700; text-decoration: none; transition: all 0.3s;
+        border: none; cursor: pointer; font-family: inherit;
+    }
+    .menu-item-cta:hover { box-shadow: 0 4px 15px rgba(0,0,0,0.25); transform: translateY(-1px); }
+    .menu-item-badge {
+        display: inline-flex; padding: 0.2rem 0.6rem; font-size: 0.68rem;
+        font-weight: 700; border-radius: var(--radius-full);
+        background: var(--success); color: #000; margin-left: 0.5rem;
+    }
+    @media (max-width: 600px) {
+        .menu-item { flex-direction: column; gap: 0.75rem; }
+        .menu-item-image { width: 100%; height: 180px; }
+    }
+</style>
+
+<div class="container">
+    <div class="section-header">
+        <h2 class="section-title">Our {{ catalog_label }}</h2>
+        <span class="section-count">{{ products | length }} items</span>
+    </div>
+
+    {% set categories = products | map(attribute='category') | select('string') | unique | sort | list %}
+    {% set uncategorized = products | selectattr('category', 'none') | list + products | selectattr('category', 'equalto', '') | list %}
+
+    {% for cat in categories %}
+    <div class="menu-section">
+        <div class="menu-category-header">
+            <span class="menu-category-icon">🍽️</span>
+            {{ cat }}
+        </div>
+        <div class="menu-items">
+            {% for product in products if product.category == cat %}
+            <a href="/store/{{ business.slug }}/product/{{ product.id }}" class="menu-item" style="animation-delay: {{ loop.index0 * 0.06 }}s">
+                <div class="menu-item-image">
+                    {% if product.image_path %}
+                    <img src="{{ product.image_path | to_media_url }}" alt="{{ product.name }}" loading="lazy">
+                    {% else %}
+                    <div class="menu-item-image-placeholder">🍽️</div>
+                    {% endif %}
+                </div>
+                <div class="menu-item-info">
+                    <div class="menu-item-top">
+                        <div class="menu-item-name">
+                            {{ product.name }}
+                            {% if product.quantity is not none and product.quantity <= 3 and product.quantity > 0 %}
+                            <span class="menu-item-badge">Few left</span>
+                            {% endif %}
+                        </div>
+                        <div class="menu-item-price">₦{{ "{:,.0f}".format(product.price) }}</div>
+                    </div>
+                    {% if product.description %}
+                    <div class="menu-item-desc">{{ product.description[:120] }}{% if product.description|length > 120 %}…{% endif %}</div>
+                    {% endif %}
+                    {% if product.quantity is none or product.quantity > 0 %}
+                    <button class="menu-item-cta" onclick="event.preventDefault(); addToCart({{ product.id }}, '{{ product.name | e }}')">
+                        {{ cta_label }}
+                    </button>
+                    {% else %}
+                    <span class="menu-item-cta" style="opacity:0.4; cursor:not-allowed;">Sold Out</span>
+                    {% endif %}
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+    {% endfor %}
+
+    {% if uncategorized %}
+    <div class="menu-section">
+        <div class="menu-category-header">
+            <span class="menu-category-icon">✨</span>
+            Other Items
+        </div>
+        <div class="menu-items">
+            {% for product in uncategorized %}
+            <a href="/store/{{ business.slug }}/product/{{ product.id }}" class="menu-item">
+                <div class="menu-item-image">
+                    {% if product.image_path %}
+                    <img src="{{ product.image_path | to_media_url }}" alt="{{ product.name }}" loading="lazy">
+                    {% else %}
+                    <div class="menu-item-image-placeholder">🍽️</div>
+                    {% endif %}
+                </div>
+                <div class="menu-item-info">
+                    <div class="menu-item-top">
+                        <div class="menu-item-name">{{ product.name }}</div>
+                        <div class="menu-item-price">₦{{ "{:,.0f}".format(product.price) }}</div>
+                    </div>
+                    {% if product.description %}
+                    <div class="menu-item-desc">{{ product.description[:120] }}</div>
+                    {% endif %}
+                    {% if product.quantity is none or product.quantity > 0 %}
+                    <button class="menu-item-cta" onclick="event.preventDefault(); addToCart({{ product.id }}, '{{ product.name | e }}')">{{ cta_label }}</button>
+                    {% endif %}
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    {% if not products %}
+    <div class="empty">
+        <div class="empty-icon">🍳</div>
+        <h3>Menu Coming Soon</h3>
+        <p>We're preparing our menu. Check back soon!</p>
+    </div>
+    {% endif %}
+</div>

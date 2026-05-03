@@ -1,0 +1,161 @@
+{# Layout: Professional — consulting, financial, real estate, security, media #}
+{# Clean corporate layout with large descriptions and trust indicators #}
+
+<style>
+    .pro-grid {
+        display: flex; flex-direction: column; gap: 1.25rem;
+    }
+    .pro-card {
+        display: grid; grid-template-columns: auto 1fr auto;
+        gap: 1.5rem; align-items: center;
+        background: var(--bg-card); border: 1px solid var(--border);
+        border-radius: var(--radius-lg); padding: 1.75rem;
+        transition: all 0.35s; text-decoration: none; color: inherit;
+    }
+    .pro-card:hover { border-color: var(--border-hover); transform: translateY(-2px); box-shadow: 0 10px 35px rgba(0,0,0,0.12); }
+    @media (max-width: 768px) {
+        .pro-card { grid-template-columns: 1fr; gap: 1rem; }
+    }
+    .pro-icon-wrap {
+        width: 64px; height: 64px; border-radius: var(--radius);
+        background: var(--bg-secondary); border: 1px solid var(--border);
+        display: flex; align-items: center; justify-content: center;
+        font-size: 1.5rem; flex-shrink: 0;
+        overflow: hidden;
+    }
+    .pro-icon-wrap img { width: 100%; height: 100%; object-fit: cover; }
+    .pro-info { display: flex; flex-direction: column; gap: 0.35rem; }
+    .pro-category {
+        font-size: 0.68rem; font-weight: 700; text-transform: uppercase;
+        letter-spacing: 0.08em; color: var(--accent-1);
+    }
+    .pro-name { font-size: 1.1rem; font-weight: 800; letter-spacing: -0.02em; }
+    .pro-desc {
+        font-size: 0.85rem; color: var(--text-secondary); line-height: 1.6;
+        display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    }
+    .pro-tags { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.4rem; }
+    .pro-tag {
+        padding: 0.2rem 0.6rem; background: var(--bg-secondary);
+        border: 1px solid var(--border); border-radius: var(--radius-full);
+        font-size: 0.68rem; font-weight: 600; color: var(--text-muted);
+    }
+    .pro-right { display: flex; flex-direction: column; align-items: flex-end; gap: 0.6rem; }
+    .pro-price {
+        font-size: 1.25rem; font-weight: 900;
+        background: var(--gradient-accent); -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent; background-clip: text;
+        white-space: nowrap;
+    }
+    .pro-cta {
+        padding: 0.6rem 1.4rem; background: var(--gradient-accent); color: white;
+        border-radius: var(--radius); font-size: 0.82rem; font-weight: 700;
+        text-decoration: none; transition: all 0.3s; white-space: nowrap;
+    }
+    .pro-cta:hover { box-shadow: 0 6px 20px rgba(0,0,0,0.2); transform: translateY(-1px); }
+
+    /* Trust section */
+    .pro-trust {
+        display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1rem; margin-top: 2.5rem; padding-top: 2rem;
+        border-top: 1px solid var(--border);
+    }
+    .pro-trust-item {
+        display: flex; align-items: center; gap: 0.75rem;
+        padding: 1rem; background: var(--bg-card); border: 1px solid var(--border);
+        border-radius: var(--radius);
+    }
+    .pro-trust-icon { font-size: 1.5rem; }
+    .pro-trust-text { display: flex; flex-direction: column; }
+    .pro-trust-title { font-size: 0.82rem; font-weight: 700; }
+    .pro-trust-desc { font-size: 0.72rem; color: var(--text-muted); }
+</style>
+
+<div class="container">
+    <div class="section-header">
+        <h2 class="section-title">Our {{ catalog_label }}</h2>
+        <span class="section-count">{{ products | length }} {{ catalog_label|lower }}</span>
+    </div>
+
+    {% set categories = products | map(attribute='category') | select('string') | unique | sort | list %}
+    {% if categories | length > 1 %}
+    <div class="category-filters">
+        <button class="cat-pill active" onclick="filterCategory('all', this)">All</button>
+        {% for cat in categories %}
+        <button class="cat-pill" onclick="filterCategory('{{ cat }}', this)">{{ cat }}</button>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="pro-grid">
+        {% for product in products %}
+        <a href="/store/{{ business.slug }}/product/{{ product.id }}" class="pro-card" data-category="{{ product.category or '' }}" style="animation-delay: {{ loop.index0 * 0.08 }}s">
+            <div class="pro-icon-wrap">
+                {% if product.image_path %}
+                <img src="{{ product.image_path | to_media_url }}" alt="{{ product.name }}" loading="lazy">
+                {% else %}
+                💼
+                {% endif %}
+            </div>
+            <div class="pro-info">
+                {% if product.category %}
+                <div class="pro-category">{{ product.category }}</div>
+                {% endif %}
+                <div class="pro-name">{{ product.name }}</div>
+                {% if product.description %}
+                <div class="pro-desc">{{ product.description }}</div>
+                {% endif %}
+                <div class="pro-tags">
+                    <span class="pro-tag">Professional</span>
+                    <span class="pro-tag">Verified</span>
+                    {% if product.quantity is none or product.quantity > 0 %}
+                    <span class="pro-tag" style="color:var(--success);">Available</span>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="pro-right">
+                <div class="pro-price">₦{{ "{:,.0f}".format(product.price) }}</div>
+                {% if product.quantity is none or product.quantity > 0 %}
+                <span class="pro-cta">{{ cta_label }}</span>
+                {% else %}
+                <span class="pro-cta" style="opacity:0.4;">Unavailable</span>
+                {% endif %}
+            </div>
+        </a>
+        {% endfor %}
+    </div>
+
+    {% if not products %}
+    <div class="empty">
+        <div class="empty-icon">💼</div>
+        <h3>Services Coming Soon</h3>
+        <p>Professional offerings are being prepared. Check back soon!</p>
+    </div>
+    {% endif %}
+
+    {% if products %}
+    <div class="pro-trust">
+        <div class="pro-trust-item">
+            <div class="pro-trust-icon">🏆</div>
+            <div class="pro-trust-text">
+                <div class="pro-trust-title">Trusted Expertise</div>
+                <div class="pro-trust-desc">Verified professional credentials</div>
+            </div>
+        </div>
+        <div class="pro-trust-item">
+            <div class="pro-trust-icon">🔒</div>
+            <div class="pro-trust-text">
+                <div class="pro-trust-title">Secure Payments</div>
+                <div class="pro-trust-desc">Protected by Paystack encryption</div>
+            </div>
+        </div>
+        <div class="pro-trust-item">
+            <div class="pro-trust-icon">📞</div>
+            <div class="pro-trust-text">
+                <div class="pro-trust-title">Direct Support</div>
+                <div class="pro-trust-desc">Chat with us on WhatsApp</div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>

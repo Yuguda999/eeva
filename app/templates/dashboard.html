@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard — {{ business.business_name }}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --bg-primary: #0a0a0f;
+            --bg-secondary: #111118;
+            --bg-card: rgba(255, 255, 255, 0.04);
+            --bg-glass: rgba(255, 255, 255, 0.06);
+            --text-primary: #f0f0f5;
+            --text-secondary: rgba(255, 255, 255, 0.6);
+            --text-muted: rgba(255, 255, 255, 0.35);
+            --border: rgba(255, 255, 255, 0.08);
+            --border-hover: rgba(255, 255, 255, 0.15);
+            --accent-1: #6366f1;
+            --accent-2: #a855f7;
+            --accent-3: #ec4899;
+            --gradient-accent: linear-gradient(135deg, #6366f1 0%, #a855f7 50%, #ec4899 100%);
+            --success: #34d399;
+            --warning: #fbbf24;
+            --danger: #f87171;
+            --radius: 14px;
+            --radius-lg: 20px;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .bg-mesh { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+        .bg-mesh::before {
+            content: ''; position: absolute; top: -30%; right: -20%; width: 70%; height: 70%;
+            background: radial-gradient(circle, rgba(99,102,241,0.08) 0%, transparent 70%);
+        }
+
+        /* Navbar */
+        .navbar {
+            position: sticky; top: 0; z-index: 100;
+            background: rgba(10, 10, 15, 0.8);
+            backdrop-filter: blur(20px) saturate(180%);
+            border-bottom: 1px solid var(--border);
+        }
+        .navbar-inner {
+            max-width: 1200px; margin: 0 auto; padding: 0 2rem;
+            height: 60px; display: flex; align-items: center; justify-content: space-between;
+        }
+        .navbar-brand { display: flex; align-items: center; gap: 0.75rem; text-decoration: none; color: var(--text-primary); }
+        .navbar-logo {
+            width: 34px; height: 34px; background: var(--gradient-accent);
+            border-radius: 10px; display: flex; align-items: center; justify-content: center;
+            font-weight: 800; font-size: 0.9rem; color: white;
+        }
+        .navbar-title { font-weight: 700; font-size: 0.95rem; }
+        .navbar-tag { font-size: 0.7rem; color: var(--text-muted); font-weight: 500; background: var(--bg-glass); padding: 0.2rem 0.6rem; border-radius: 6px; border: 1px solid var(--border); }
+        .navbar-actions { display: flex; align-items: center; gap: 0.75rem; }
+        .nav-link {
+            padding: 0.4rem 0.85rem; border-radius: var(--radius);
+            font-size: 0.8rem; font-weight: 600; text-decoration: none;
+            color: var(--text-secondary); border: 1px solid var(--border);
+            transition: all 0.2s;
+        }
+        .nav-link:hover { border-color: var(--border-hover); color: var(--text-primary); }
+
+        .logout-btn {
+            padding: 0.4rem 0.85rem; border-radius: var(--radius);
+            background: none; border: 1px solid rgba(248,113,113,0.2);
+            color: var(--danger); font-family: inherit;
+            font-size: 0.8rem; font-weight: 600; cursor: pointer;
+            transition: all 0.2s;
+        }
+        .logout-btn:hover { background: rgba(248,113,113,0.1); }
+
+        /* Layout */
+        .dashboard { max-width: 1200px; margin: 0 auto; padding: 2rem; position: relative; z-index: 1; }
+
+        .dashboard-header { margin-bottom: 2rem; }
+        .dash-title { font-size: 1.6rem; font-weight: 900; letter-spacing: -0.03em; margin-bottom: 0.3rem; }
+        .dash-subtitle { color: var(--text-secondary); font-size: 0.9rem; }
+
+        /* Stat Cards */
+        .stats-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem; margin-bottom: 2rem;
+        }
+        .stat-card {
+            background: var(--bg-card); border: 1px solid var(--border);
+            border-radius: var(--radius-lg); padding: 1.25rem;
+            transition: all 0.3s;
+            animation: fadeUp 0.5s cubic-bezier(0.16,1,0.3,1) both;
+        }
+        .stat-card:hover { border-color: var(--border-hover); transform: translateY(-2px); }
+        .stat-label { font-size: 0.72rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 0.5rem; }
+        .stat-value {
+            font-size: 1.6rem; font-weight: 800; letter-spacing: -0.03em;
+            background: var(--gradient-accent);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+        }
+        .stat-detail { font-size: 0.78rem; color: var(--text-secondary); margin-top: 0.3rem; }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(16px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Content grid */
+        .content-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+        @media (max-width: 768px) { .content-grid { grid-template-columns: 1fr; } }
+
+        .panel {
+            background: var(--bg-card); border: 1px solid var(--border);
+            border-radius: var(--radius-lg); padding: 1.5rem;
+            animation: fadeUp 0.5s cubic-bezier(0.16,1,0.3,1) 0.2s both;
+        }
+        .panel-title {
+            font-size: 0.95rem; font-weight: 700; margin-bottom: 1rem;
+            display: flex; align-items: center; gap: 0.5rem;
+        }
+        .panel-title .icon { font-size: 1.1rem; }
+
+        /* Orders table */
+        .orders-table { width: 100%; border-collapse: collapse; }
+        .orders-table th {
+            text-align: left; font-size: 0.68rem; font-weight: 700;
+            color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em;
+            padding: 0.6rem 0.5rem; border-bottom: 1px solid var(--border);
+        }
+        .orders-table td {
+            padding: 0.7rem 0.5rem; font-size: 0.82rem;
+            border-bottom: 1px solid var(--border); color: var(--text-secondary);
+        }
+        .orders-table tr:last-child td { border-bottom: none; }
+        .orders-table tr:hover td { color: var(--text-primary); }
+
+        .status-badge {
+            display: inline-flex; padding: 0.2rem 0.55rem; border-radius: 6px;
+            font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em;
+        }
+        .status-pending { background: rgba(251,191,36,0.15); color: var(--warning); }
+        .status-paid, .status-confirmed { background: rgba(99,102,241,0.15); color: var(--accent-1); }
+        .status-delivered { background: rgba(52,211,153,0.15); color: var(--success); }
+        .status-cancelled { background: rgba(248,113,113,0.15); color: var(--danger); }
+
+        /* Best sellers */
+        .seller-row {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 0.65rem 0; border-bottom: 1px solid var(--border);
+        }
+        .seller-row:last-child { border-bottom: none; }
+        .seller-rank {
+            width: 24px; height: 24px; border-radius: 7px;
+            background: var(--bg-glass); display: flex; align-items: center; justify-content: center;
+            font-size: 0.7rem; font-weight: 800; color: var(--text-muted); margin-right: 0.75rem;
+        }
+        .seller-name { font-size: 0.85rem; font-weight: 600; flex: 1; }
+        .seller-stats { text-align: right; }
+        .seller-revenue { font-size: 0.85rem; font-weight: 700; }
+        .seller-qty { font-size: 0.72rem; color: var(--text-muted); }
+
+        /* Alerts */
+        .alert-item {
+            display: flex; align-items: center; gap: 0.75rem;
+            padding: 0.6rem 0; border-bottom: 1px solid var(--border);
+        }
+        .alert-item:last-child { border-bottom: none; }
+        .alert-icon { font-size: 1.2rem; }
+        .alert-text { font-size: 0.82rem; flex: 1; }
+        .alert-count {
+            font-size: 0.75rem; font-weight: 700; padding: 0.2rem 0.5rem;
+            border-radius: 6px; background: rgba(248,113,113,0.15); color: var(--danger);
+        }
+        .alert-count.low { background: rgba(251,191,36,0.15); color: var(--warning); }
+
+        .empty-state { text-align: center; padding: 2rem; color: var(--text-muted); font-size: 0.85rem; }
+
+        /* Quick actions */
+        .quick-actions { display: flex; gap: 0.75rem; flex-wrap: wrap; margin-top: 1.5rem; }
+        .action-btn {
+            display: inline-flex; align-items: center; gap: 0.4rem;
+            padding: 0.5rem 1rem; border-radius: var(--radius);
+            background: var(--bg-glass); border: 1px solid var(--border);
+            color: var(--text-secondary); font-family: inherit;
+            font-size: 0.78rem; font-weight: 600; cursor: pointer;
+            text-decoration: none; transition: all 0.2s;
+        }
+        .action-btn:hover { border-color: var(--border-hover); color: var(--text-primary); }
+
+        @media (max-width: 640px) {
+            .dashboard { padding: 1.25rem; }
+            .stats-grid { grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+            .stat-card { padding: 1rem; }
+            .stat-value { font-size: 1.3rem; }
+            .navbar-inner { padding: 0 1.25rem; }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-mesh"></div>
+
+    <nav class="navbar">
+        <div class="navbar-inner">
+            <a href="/dashboard/{{ business.slug }}" class="navbar-brand">
+                <div class="navbar-logo">{{ business.business_name[0] | upper }}</div>
+                <span class="navbar-title">{{ business.business_name }}</span>
+                <span class="navbar-tag">Dashboard</span>
+            </a>
+            <div class="navbar-actions">
+                <a href="/store/{{ business.slug }}" class="nav-link" target="_blank">View Store</a>
+                <form action="/dashboard/{{ business.slug }}/logout" method="POST" style="display:inline">
+                    <button type="submit" class="logout-btn">Logout</button>
+                </form>
+            </div>
+        </div>
+    </nav>
+
+    <div class="dashboard">
+        <div class="dashboard-header">
+            <h1 class="dash-title">Business Dashboard</h1>
+            <p class="dash-subtitle">Overview of {{ business.business_name }} performance</p>
+        </div>
+
+        <!-- Stats -->
+        <div class="stats-grid">
+            <div class="stat-card" style="animation-delay: 0s">
+                <div class="stat-label">Revenue Today</div>
+                <div class="stat-value">₦{{ "{:,.0f}".format(revenue_today) }}</div>
+                <div class="stat-detail">{{ orders_today }} order{{ 's' if orders_today != 1 }}</div>
+            </div>
+            <div class="stat-card" style="animation-delay: 0.05s">
+                <div class="stat-label">Revenue This Week</div>
+                <div class="stat-value">₦{{ "{:,.0f}".format(revenue_week) }}</div>
+                <div class="stat-detail">{{ orders_week }} order{{ 's' if orders_week != 1 }}</div>
+            </div>
+            <div class="stat-card" style="animation-delay: 0.1s">
+                <div class="stat-label">Revenue This Month</div>
+                <div class="stat-value">₦{{ "{:,.0f}".format(revenue_month) }}</div>
+            </div>
+            <div class="stat-card" style="animation-delay: 0.15s">
+                <div class="stat-label">All-Time Revenue</div>
+                <div class="stat-value">₦{{ "{:,.0f}".format(revenue_all) }}</div>
+                <div class="stat-detail">{{ orders_all }} total order{{ 's' if orders_all != 1 }}</div>
+            </div>
+            <div class="stat-card" style="animation-delay: 0.2s">
+                <div class="stat-label">Store Visits Today</div>
+                <div class="stat-value">{{ visits_today }}</div>
+                <div class="stat-detail">{{ unique_visitors_week }} unique this week</div>
+            </div>
+            <div class="stat-card" style="animation-delay: 0.25s">
+                <div class="stat-label">Products</div>
+                <div class="stat-value">{{ total_products }}</div>
+                {% if low_stock %}
+                <div class="stat-detail" style="color: var(--warning);">{{ low_stock | length }} low stock</div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Content -->
+        <div class="content-grid">
+            <!-- Recent Orders -->
+            <div class="panel" style="grid-column: 1 / -1;">
+                <div class="panel-title"><span class="icon">📋</span> Recent Orders</div>
+                {% if recent_orders %}
+                <div style="overflow-x: auto;">
+                    <table class="orders-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th><th>Product</th><th>Customer</th>
+                                <th>Amount</th><th>Status</th><th>Date</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for order in recent_orders %}
+                            <tr>
+                                <td>#{{ order.id }}</td>
+                                <td style="color: var(--text-primary); font-weight: 600;">{{ order.product.name if order.product else 'N/A' }}</td>
+                                <td>{{ order.customer_email or order.customer_phone or 'N/A' }}</td>
+                                <td style="font-weight: 700;">₦{{ "{:,.0f}".format(order.total_amount) }}</td>
+                                <td>
+                                    <span class="status-badge status-{{ order.status | lower }}">{{ order.status }}</span>
+                                </td>
+                                <td>{{ order.created_at.strftime('%b %d, %H:%M') if order.created_at }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="empty-state">No orders yet. Share your store link to start selling! 🚀</div>
+                {% endif %}
+            </div>
+
+            <!-- Best Sellers -->
+            <div class="panel">
+                <div class="panel-title"><span class="icon">🏆</span> Best Sellers</div>
+                {% if best_sellers %}
+                {% for name, data in best_sellers %}
+                <div class="seller-row">
+                    <span class="seller-rank">{{ loop.index }}</span>
+                    <span class="seller-name">{{ name }}</span>
+                    <div class="seller-stats">
+                        <div class="seller-revenue">₦{{ "{:,.0f}".format(data.revenue) }}</div>
+                        <div class="seller-qty">{{ data.quantity }} sold</div>
+                    </div>
+                </div>
+                {% endfor %}
+                {% else %}
+                <div class="empty-state">Sales data will appear here</div>
+                {% endif %}
+            </div>
+
+            <!-- Stock Alerts -->
+            <div class="panel">
+                <div class="panel-title"><span class="icon">⚠️</span> Stock Alerts</div>
+                {% if out_of_stock %}
+                {% for p in out_of_stock %}
+                <div class="alert-item">
+                    <span class="alert-icon">🚫</span>
+                    <span class="alert-text">{{ p.name }}</span>
+                    <span class="alert-count">Out of stock</span>
+                </div>
+                {% endfor %}
+                {% endif %}
+                {% if low_stock %}
+                {% for p in low_stock %}
+                <div class="alert-item">
+                    <span class="alert-icon">📉</span>
+                    <span class="alert-text">{{ p.name }}</span>
+                    <span class="alert-count low">{{ p.quantity }} left</span>
+                </div>
+                {% endfor %}
+                {% endif %}
+                {% if not out_of_stock and not low_stock %}
+                <div class="empty-state">All products are well-stocked ✅</div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="quick-actions">
+            <a href="/store/{{ business.slug }}" class="action-btn" target="_blank">🏪 View Store</a>
+            <button class="action-btn" onclick="navigator.clipboard.writeText(window.location.origin + '/store/{{ business.slug }}').then(() => this.textContent = '✓ Copied!')">📋 Copy Store Link</button>
+        </div>
+    </div>
+</body>
+</html>

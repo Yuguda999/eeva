@@ -1,0 +1,76 @@
+{# Layout: Shop (E-commerce Grid) — retail, wholesale, thrift #}
+{# Variables: products, business, catalog_label, cta_label #}
+
+<div class="container">
+    <div class="section-header">
+        <h2 class="section-title">All {{ catalog_label }}</h2>
+        <span class="section-count">{{ products | length }} {{ catalog_label|lower if products | length != 1 else (catalog_label|lower).rstrip('s') }}</span>
+    </div>
+
+    {% set categories = products | map(attribute='category') | select('string') | unique | sort | list %}
+    {% if categories | length > 1 %}
+    <div class="category-filters">
+        <button class="cat-pill active" onclick="filterCategory('all', this)">All</button>
+        {% for cat in categories %}
+        <button class="cat-pill" onclick="filterCategory('{{ cat }}', this)">{{ cat }}</button>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="product-grid">
+        {% if products %}
+            {% for product in products %}
+            <div class="product-card{% if product.quantity is not none and product.quantity == 0 %} product-card--oos{% endif %}" data-category="{{ product.category or '' }}" style="animation-delay: {{ loop.index0 * 0.08 }}s">
+                <a href="/store/{{ business.slug }}/product/{{ product.id }}" class="product-image-wrap" style="display:block;text-decoration:none;">
+                    {% if product.image_path %}
+                    <img class="product-image" src="{{ product.image_path | to_media_url }}" alt="{{ product.name }}" loading="lazy">
+                    {% else %}
+                    <div class="product-image-placeholder">📦</div>
+                    {% endif %}
+                    {% if product.quantity is none %}
+                    <div class="product-badge">In Stock</div>
+                    {% elif product.quantity > 0 %}
+                    <div class="product-badge">{{ product.quantity }} left</div>
+                    {% else %}
+                    <div class="product-badge product-badge--oos">Sold Out</div>
+                    {% endif %}
+                </a>
+                <div class="product-body">
+                    {% if product.category %}
+                    <div class="product-category">{{ product.category }}</div>
+                    {% endif %}
+                    <a href="/store/{{ business.slug }}/product/{{ product.id }}" style="text-decoration:none;color:inherit;"><div class="product-name">{{ product.name }}</div></a>
+                    {% if product.description %}
+                    <p class="product-description">{{ product.description }}</p>
+                    {% endif %}
+                    <div class="product-footer">
+                        <div class="product-price-wrap">
+                            <span class="product-currency">NGN</span>
+                            <span class="product-price">₦{{ "{:,.0f}".format(product.price) }}</span>
+                        </div>
+                        {% if product.quantity is none or product.quantity > 0 %}
+                        <div class="btn-group">
+                            <button class="cart-btn" onclick="addToCart({{ product.id }}, '{{ product.name | e }}')">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 002 1.61h9.72a2 2 0 002-1.61L23 6H6"/></svg>
+                                Add
+                            </button>
+                            <a href="/store/{{ business.slug }}/checkout/{{ product.id }}" class="buy-btn">
+                                {{ cta_label }}
+                            </a>
+                        </div>
+                        {% else %}
+                        <span class="buy-btn buy-btn--disabled" style="width:100%">Sold Out</span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="empty">
+                <div class="empty-icon">🏗️</div>
+                <h3>Coming Soon</h3>
+                <p>We're setting up shop. Check back soon!</p>
+            </div>
+        {% endif %}
+    </div>
+</div>

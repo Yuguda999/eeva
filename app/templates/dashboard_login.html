@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Login — {{ business.business_name }}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --bg-primary: #0a0a0f;
+            --bg-card: rgba(255, 255, 255, 0.04);
+            --bg-glass: rgba(255, 255, 255, 0.06);
+            --text-primary: #f0f0f5;
+            --text-secondary: rgba(255, 255, 255, 0.6);
+            --text-muted: rgba(255, 255, 255, 0.35);
+            --border: rgba(255, 255, 255, 0.08);
+            --border-hover: rgba(255, 255, 255, 0.15);
+            --accent-1: #6366f1;
+            --accent-2: #a855f7;
+            --gradient-accent: linear-gradient(135deg, #6366f1 0%, #a855f7 50%, #ec4899 100%);
+            --success: #34d399;
+            --danger: #f87171;
+            --radius: 14px;
+            --radius-lg: 20px;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex; align-items: center; justify-content: center;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .bg-mesh { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+        .bg-mesh::before {
+            content: ''; position: absolute; top: -30%; left: 20%; width: 60%; height: 60%;
+            background: radial-gradient(circle, rgba(99,102,241,0.12) 0%, transparent 70%);
+            animation: float 20s ease-in-out infinite;
+        }
+        @keyframes float { 0%, 100% { transform: translate(0,0); } 50% { transform: translate(5%,-5%); } }
+
+        .login-card {
+            position: relative; z-index: 1;
+            background: var(--bg-card); border: 1px solid var(--border);
+            border-radius: var(--radius-lg); padding: 2.5rem;
+            width: 420px; max-width: 90vw;
+            animation: slideUp 0.5s cubic-bezier(0.16,1,0.3,1);
+        }
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .login-icon {
+            width: 56px; height: 56px; border-radius: 16px;
+            background: var(--gradient-accent);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.5rem; margin-bottom: 1.5rem;
+            box-shadow: 0 8px 30px rgba(99,102,241,0.25);
+        }
+
+        .login-title { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.03em; margin-bottom: 0.3rem; }
+        .login-subtitle { color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 2rem; }
+
+        .form-group { margin-bottom: 1rem; }
+        .form-label { display: block; font-size: 0.78rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 0.4rem; }
+
+        .form-input {
+            width: 100%; padding: 0.8rem 1rem;
+            background: var(--bg-glass); border: 1px solid var(--border);
+            border-radius: var(--radius); color: var(--text-primary);
+            font-family: inherit; font-size: 0.95rem;
+            outline: none; transition: all 0.2s;
+        }
+        .form-input:focus { border-color: var(--accent-1); box-shadow: 0 0 0 3px rgba(99,102,241,0.15); }
+        .form-input::placeholder { color: var(--text-muted); }
+
+        .otp-input {
+            font-size: 1.8rem; text-align: center; letter-spacing: 0.5em;
+            font-weight: 800; padding: 1rem;
+        }
+
+        .btn-primary {
+            width: 100%; padding: 0.85rem; margin-top: 0.5rem;
+            background: var(--gradient-accent); color: white;
+            font-family: inherit; font-size: 0.9rem; font-weight: 700;
+            border: none; border-radius: var(--radius); cursor: pointer;
+            transition: all 0.3s; position: relative;
+        }
+        .btn-primary:hover { box-shadow: 0 8px 30px rgba(99,102,241,0.35); transform: translateY(-1px); }
+        .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: none; }
+
+        .btn-secondary {
+            width: 100%; padding: 0.75rem; margin-top: 0.5rem;
+            background: transparent; color: var(--text-secondary);
+            font-family: inherit; font-size: 0.85rem; font-weight: 600;
+            border: 1px solid var(--border); border-radius: var(--radius);
+            cursor: pointer; transition: all 0.2s;
+        }
+        .btn-secondary:hover { border-color: var(--border-hover); color: var(--text-primary); }
+
+        .error-msg {
+            background: rgba(248,113,113,0.1); border: 1px solid rgba(248,113,113,0.2);
+            color: var(--danger); padding: 0.6rem 1rem; border-radius: var(--radius);
+            font-size: 0.82rem; font-weight: 600; margin-bottom: 1rem;
+            display: none;
+        }
+        .error-msg.show { display: block; }
+
+        .success-msg {
+            background: rgba(52,211,153,0.1); border: 1px solid rgba(52,211,153,0.2);
+            color: var(--success); padding: 0.6rem 1rem; border-radius: var(--radius);
+            font-size: 0.82rem; font-weight: 600; margin-bottom: 1rem;
+            display: none;
+        }
+        .success-msg.show { display: block; }
+
+        #step2 { display: none; }
+
+        .footer-link {
+            display: block; text-align: center; margin-top: 1.5rem;
+            color: var(--text-muted); font-size: 0.8rem; text-decoration: none;
+        }
+        .footer-link:hover { color: var(--text-secondary); }
+
+        .spinner { display: inline-block; width: 16px; height: 16px; border: 2px solid rgba(255,255,255,0.3); border-top-color: white; border-radius: 50%; animation: spin 0.6s linear infinite; margin-right: 0.5rem; vertical-align: middle; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+    <div class="bg-mesh"></div>
+
+    <div class="login-card">
+        <div class="login-icon">🔐</div>
+        <h1 class="login-title">{{ business.business_name }}</h1>
+        <p class="login-subtitle">Enter your phone number to access your dashboard. We'll send a verification code to your WhatsApp.</p>
+
+        <div class="error-msg" id="errorMsg"></div>
+        <div class="success-msg" id="successMsg"></div>
+
+        <!-- Step 1: Phone -->
+        <div id="step1">
+            <div class="form-group">
+                <label class="form-label">Phone Number</label>
+                <input type="tel" class="form-input" id="phoneInput" placeholder="e.g. 2348145243177" autofocus>
+            </div>
+            <button class="btn-primary" id="sendOtpBtn" onclick="sendOTP()">
+                Send Verification Code
+            </button>
+        </div>
+
+        <!-- Step 2: OTP -->
+        <div id="step2">
+            <div class="form-group">
+                <label class="form-label">Enter the 6-digit code from WhatsApp</label>
+                <input type="text" class="form-input otp-input" id="otpInput" maxlength="6" placeholder="••••••">
+            </div>
+            <button class="btn-primary" id="verifyBtn" onclick="verifyOTP()">
+                Verify & Login
+            </button>
+            <button class="btn-secondary" onclick="goBack()">
+                ← Use a different number
+            </button>
+        </div>
+
+        <a href="/store/{{ business.slug }}" class="footer-link">← Back to Store</a>
+    </div>
+
+    <script>
+    const slug = "{{ business.slug }}";
+    let savedPhone = '';
+
+    function showError(msg) {
+        const el = document.getElementById('errorMsg');
+        el.textContent = msg; el.classList.add('show');
+        document.getElementById('successMsg').classList.remove('show');
+    }
+    function showSuccess(msg) {
+        const el = document.getElementById('successMsg');
+        el.textContent = msg; el.classList.add('show');
+        document.getElementById('errorMsg').classList.remove('show');
+    }
+    function clearMessages() {
+        document.getElementById('errorMsg').classList.remove('show');
+        document.getElementById('successMsg').classList.remove('show');
+    }
+
+    async function sendOTP() {
+        clearMessages();
+        const phone = document.getElementById('phoneInput').value.trim();
+        if (!phone) { showError('Enter your phone number'); return; }
+
+        const btn = document.getElementById('sendOtpBtn');
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner"></span>Sending...';
+
+        try {
+            const res = await fetch(`/dashboard/${slug}/request-otp`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({phone})
+            });
+            const data = await res.json();
+
+            if (res.ok) {
+                savedPhone = phone;
+                showSuccess('Code sent to your WhatsApp! Check your messages.');
+                document.getElementById('step1').style.display = 'none';
+                document.getElementById('step2').style.display = 'block';
+                document.getElementById('otpInput').focus();
+            } else {
+                showError(data.error || 'Failed to send code');
+            }
+        } catch {
+            showError('Network error. Please try again.');
+        }
+        btn.disabled = false;
+        btn.textContent = 'Send Verification Code';
+    }
+
+    async function verifyOTP() {
+        clearMessages();
+        const code = document.getElementById('otpInput').value.trim();
+        if (code.length !== 6) { showError('Enter the 6-digit code'); return; }
+
+        const btn = document.getElementById('verifyBtn');
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner"></span>Verifying...';
+
+        try {
+            const res = await fetch(`/dashboard/${slug}/verify-otp`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({phone: savedPhone, code})
+            });
+            const data = await res.json();
+
+            if (res.ok) {
+                window.location.href = data.redirect || `/dashboard/${slug}`;
+            } else {
+                showError(data.error || 'Invalid code');
+            }
+        } catch {
+            showError('Network error. Please try again.');
+        }
+        btn.disabled = false;
+        btn.textContent = 'Verify & Login';
+    }
+
+    function goBack() {
+        clearMessages();
+        document.getElementById('step1').style.display = 'block';
+        document.getElementById('step2').style.display = 'none';
+    }
+
+    // Enter key handling
+    document.getElementById('phoneInput').addEventListener('keypress', e => { if (e.key === 'Enter') sendOTP(); });
+    document.getElementById('otpInput').addEventListener('keypress', e => { if (e.key === 'Enter') verifyOTP(); });
+    </script>
+</body>
+</html>

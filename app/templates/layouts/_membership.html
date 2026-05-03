@@ -1,0 +1,129 @@
+{# Layout: Membership — fitness, clubs, subscriptions, sports academy #}
+{# Pricing tier cards with feature lists #}
+
+<style>
+    .plans-grid {
+        display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 1.5rem; align-items: start;
+    }
+    .plan-card {
+        background: var(--bg-card); border: 1px solid var(--border);
+        border-radius: var(--radius-lg); overflow: hidden;
+        transition: all 0.35s; display: flex; flex-direction: column;
+        position: relative;
+    }
+    .plan-card:hover { border-color: var(--border-hover); transform: translateY(-4px); box-shadow: 0 16px 50px rgba(0,0,0,0.15); }
+    .plan-card.featured {
+        border-color: var(--accent-1); box-shadow: 0 0 30px rgba(var(--accent-1-rgb, 99,102,241), 0.15);
+    }
+    .plan-featured-badge {
+        position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+        padding: 0.3rem 1.2rem; background: var(--gradient-accent);
+        color: white; font-size: 0.7rem; font-weight: 700;
+        border-radius: 0 0 var(--radius) var(--radius);
+        text-transform: uppercase; letter-spacing: 0.06em;
+    }
+    .plan-card-image {
+        width: 100%; aspect-ratio: 16/9; overflow: hidden;
+    }
+    .plan-card-image img { width: 100%; height: 100%; object-fit: cover; }
+    .plan-card-image-placeholder {
+        width: 100%; height: 100%; display: flex; align-items: center;
+        justify-content: center; font-size: 3rem;
+        background: linear-gradient(135deg, var(--bg-secondary), var(--bg-card));
+    }
+    .plan-body { padding: 1.75rem; display: flex; flex-direction: column; flex: 1; }
+    .plan-name { font-size: 1.2rem; font-weight: 800; margin-bottom: 0.3rem; letter-spacing: -0.02em; }
+    .plan-price-row { display: flex; align-items: baseline; gap: 0.3rem; margin-bottom: 1rem; }
+    .plan-price {
+        font-size: 2rem; font-weight: 900;
+        background: var(--gradient-accent); -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent; background-clip: text;
+    }
+    .plan-period { font-size: 0.85rem; color: var(--text-muted); font-weight: 600; }
+    .plan-desc { font-size: 0.85rem; color: var(--text-secondary); line-height: 1.6; margin-bottom: 1.25rem; }
+    .plan-features { list-style: none; padding: 0; margin-bottom: 1.5rem; flex: 1; }
+    .plan-features li {
+        display: flex; align-items: center; gap: 0.6rem;
+        padding: 0.45rem 0; font-size: 0.85rem; color: var(--text-secondary);
+    }
+    .plan-features li::before {
+        content: '✓'; display: flex; align-items: center; justify-content: center;
+        width: 20px; height: 20px; border-radius: 50%;
+        background: var(--success); color: #000; font-size: 0.65rem;
+        font-weight: 900; flex-shrink: 0;
+    }
+    .plan-join-btn {
+        display: block; text-align: center; width: 100%;
+        padding: 0.85rem; background: var(--gradient-accent);
+        color: white; border-radius: var(--radius);
+        font-size: 0.92rem; font-weight: 700;
+        text-decoration: none; transition: all 0.3s;
+        border: none; cursor: pointer; font-family: inherit;
+    }
+    .plan-join-btn:hover { box-shadow: 0 8px 25px rgba(0,0,0,0.25); transform: translateY(-2px); }
+    .plan-join-btn.outline {
+        background: transparent; border: 1.5px solid var(--border);
+        color: var(--text-primary);
+    }
+    .plan-join-btn.outline:hover { border-color: var(--accent-1); background: rgba(var(--accent-1-rgb, 99,102,241), 0.1); }
+</style>
+
+<div class="container">
+    <div class="section-header">
+        <h2 class="section-title">{{ catalog_label }}</h2>
+        <span class="section-count">{{ products | length }} plans</span>
+    </div>
+
+    <div class="plans-grid">
+        {% for product in products %}
+        <div class="plan-card{% if loop.index == 2 and products|length >= 2 %} featured{% endif %}" style="animation-delay: {{ loop.index0 * 0.1 }}s">
+            {% if loop.index == 2 and products|length >= 2 %}
+            <div class="plan-featured-badge">Most Popular</div>
+            {% endif %}
+
+            {% if product.image_path %}
+            <div class="plan-card-image">
+                <img src="{{ product.image_path | to_media_url }}" alt="{{ product.name }}" loading="lazy">
+            </div>
+            {% endif %}
+
+            <div class="plan-body">
+                <div class="plan-name">{{ product.name }}</div>
+                <div class="plan-price-row">
+                    <span class="plan-price">₦{{ "{:,.0f}".format(product.price) }}</span>
+                    <span class="plan-period">/ plan</span>
+                </div>
+
+                {% if product.description %}
+                <div class="plan-desc">{{ product.description }}</div>
+                {% endif %}
+
+                {% if product.description %}
+                <ul class="plan-features">
+                    {% for line in product.description.split('\n') if line.strip() %}
+                    <li>{{ line.strip().lstrip('- •') }}</li>
+                    {% endfor %}
+                </ul>
+                {% endif %}
+
+                {% if product.quantity is none or product.quantity > 0 %}
+                <a href="/store/{{ business.slug }}/checkout/{{ product.id }}" class="plan-join-btn{% if loop.index != 2 or products|length < 2 %} outline{% endif %}">
+                    {{ cta_label }}
+                </a>
+                {% else %}
+                <span class="plan-join-btn outline" style="opacity:0.4; cursor:not-allowed;">Unavailable</span>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    {% if not products %}
+    <div class="empty">
+        <div class="empty-icon">💪</div>
+        <h3>Plans Coming Soon</h3>
+        <p>Membership options are being prepared. Check back soon!</p>
+    </div>
+    {% endif %}
+</div>

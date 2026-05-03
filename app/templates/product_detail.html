@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ product.name }} — {{ business.business_name }}</title>
+    <meta name="description" content="{{ product.description or product.name }}">
+    <link href="https://fonts.googleapis.com/css2?family={{ theme.font_import }}:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+        {{ theme_css | safe }}
+        body { font-family: var(--font-family, 'Inter', sans-serif); background: var(--bg-primary); color: var(--text-primary); min-height: 100vh; -webkit-font-smoothing: antialiased; }
+        .bg-mesh { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+        .bg-mesh::before { content: ''; position: absolute; top: -30%; right: -20%; width: 70%; height: 70%; background: radial-gradient(circle, rgba(99,102,241,0.08) 0%, transparent 70%); }
+
+        .navbar { position: sticky; top: 0; z-index: 100; background: rgba(10,10,15,0.8); backdrop-filter: blur(20px); border-bottom: 1px solid var(--border); }
+        .navbar-inner { max-width: 1100px; margin: 0 auto; padding: 0 2rem; height: 60px; display: flex; align-items: center; }
+        .back-link { display: flex; align-items: center; gap: 0.5rem; color: var(--text-secondary); text-decoration: none; font-size: 0.85rem; font-weight: 600; transition: color 0.2s; }
+        .back-link:hover { color: var(--text-primary); }
+        .back-link svg { width: 16px; height: 16px; }
+
+        .product-layout { max-width: 1100px; margin: 2rem auto; padding: 0 2rem; display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; position: relative; z-index: 1; }
+        @media (max-width: 768px) { .product-layout { grid-template-columns: 1fr; gap: 1.5rem; margin: 1rem auto; padding: 0 1.25rem; } }
+
+        /* Gallery */
+        .gallery { display: flex; flex-direction: column; gap: 0.75rem; }
+        .gallery-main { width: 100%; aspect-ratio: 1; border-radius: var(--radius-lg); overflow: hidden; background: var(--bg-card); border: 1px solid var(--border); }
+        .gallery-main img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.4s; cursor: zoom-in; }
+        .gallery-main img:hover { transform: scale(1.05); }
+        .gallery-main .placeholder { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 5rem; background: linear-gradient(135deg, rgba(99,102,241,0.1), rgba(168,85,247,0.1)); }
+        .gallery-thumbs { display: flex; gap: 0.5rem; overflow-x: auto; }
+        .gallery-thumb { width: 72px; height: 72px; border-radius: 10px; overflow: hidden; border: 2px solid var(--border); cursor: pointer; flex-shrink: 0; transition: all 0.2s; opacity: 0.6; }
+        .gallery-thumb:hover, .gallery-thumb.active { border-color: var(--accent-1); opacity: 1; }
+        .gallery-thumb img { width: 100%; height: 100%; object-fit: cover; }
+
+        /* Product info */
+        .product-info { display: flex; flex-direction: column; gap: 1.25rem; animation: fadeUp 0.5s ease both; }
+        @keyframes fadeUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        .product-category { font-size: 0.72rem; font-weight: 700; background: var(--gradient-accent); -webkit-background-clip: text; -webkit-text-fill-color: transparent; text-transform: uppercase; letter-spacing: 0.08em; }
+        .product-name { font-size: 1.8rem; font-weight: 900; letter-spacing: -0.03em; line-height: 1.15; }
+        .product-price-row { display: flex; align-items: baseline; gap: 0.75rem; }
+        .product-price { font-size: 2rem; font-weight: 800; background: var(--gradient-accent); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .stock-badge { padding: 0.3rem 0.8rem; border-radius: 99px; font-size: 0.72rem; font-weight: 700; }
+        .stock-badge.in-stock { background: rgba(52,211,153,0.15); color: var(--success); border: 1px solid rgba(52,211,153,0.2); }
+        .stock-badge.low { background: rgba(251,191,36,0.15); color: #fbbf24; border: 1px solid rgba(251,191,36,0.2); }
+        .stock-badge.oos { background: rgba(248,113,113,0.15); color: #f87171; border: 1px solid rgba(248,113,113,0.2); }
+        .product-desc { color: var(--text-secondary); font-size: 0.95rem; line-height: 1.65; }
+        .divider { border: none; height: 1px; background: var(--border); }
+
+        .action-btns { display: flex; gap: 0.75rem; }
+        .btn-buy, .btn-cart { flex: 1; padding: 0.9rem; border-radius: var(--radius); font-family: inherit; font-size: 0.9rem; font-weight: 700; cursor: pointer; text-decoration: none; text-align: center; transition: all 0.3s; display: flex; align-items: center; justify-content: center; gap: 0.5rem; }
+        .btn-buy { background: var(--gradient-accent); color: white; border: none; }
+        .btn-buy:hover { box-shadow: 0 8px 30px rgba(99,102,241,0.35); transform: translateY(-2px); }
+        .btn-cart { background: transparent; color: var(--text-primary); border: 1px solid var(--border); }
+        .btn-cart:hover { border-color: var(--border-hover); background: var(--bg-glass); }
+
+        .detail-row { display: flex; gap: 2rem; }
+        .detail-item { flex: 1; }
+        .detail-label { font-size: 0.72rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 0.25rem; }
+        .detail-value { font-size: 0.9rem; font-weight: 600; }
+
+        /* Related */
+        .related-section { max-width: 1100px; margin: 3rem auto; padding: 0 2rem; position: relative; z-index: 1; }
+        .related-title { font-size: 1.15rem; font-weight: 800; margin-bottom: 1.25rem; }
+        .related-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 1rem; }
+        .related-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; text-decoration: none; color: var(--text-primary); transition: all 0.3s; }
+        .related-card:hover { border-color: var(--border-hover); transform: translateY(-4px); }
+        .related-card img { width: 100%; aspect-ratio: 1; object-fit: cover; }
+        .related-card .card-body { padding: 0.75rem; }
+        .related-card .card-name { font-size: 0.82rem; font-weight: 700; margin-bottom: 0.2rem; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+        .related-card .card-price { font-size: 0.85rem; font-weight: 800; background: var(--gradient-accent); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+
+        .toast { position: fixed; bottom: 2rem; left: 50%; transform: translateX(-50%) translateY(100px); background: rgba(20,20,30,0.95); border: 1px solid var(--border-hover); backdrop-filter: blur(20px); color: var(--text-primary); padding: 0.75rem 1.5rem; border-radius: var(--radius); font-size: 0.85rem; font-weight: 600; z-index: 1000; opacity: 0; transition: all 0.4s; pointer-events: none; }
+        .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+        /* Variant Selector */
+        .variant-section { margin-bottom: 1rem; }
+        .variant-section-title { font-size: 0.72rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 0.5rem; }
+        .variant-pills { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+        .variant-pill { padding: 0.45rem 1rem; background: var(--bg-glass); border: 1.5px solid var(--border); border-radius: 99px; color: var(--text-primary); font-family: inherit; font-size: 0.82rem; font-weight: 600; cursor: pointer; transition: all 0.25s; }
+        .variant-pill:hover { border-color: var(--border-hover); background: rgba(255,255,255,0.1); }
+        .variant-pill.active { border-color: var(--accent-1); background: rgba(99,102,241,0.15); color: white; box-shadow: 0 0 10px rgba(99,102,241,0.2); }
+        .variant-pill.out-of-stock { opacity: 0.35; cursor: not-allowed; text-decoration: line-through; }
+    </style>
+</head>
+<body>
+    <div class="bg-mesh"></div>
+
+    <nav class="navbar">
+        <div class="navbar-inner">
+            <a href="/store/{{ business.slug }}" class="back-link">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+                Back to {{ business.business_name }}
+            </a>
+        </div>
+    </nav>
+
+    <div class="product-layout">
+        <!-- Image Gallery -->
+        <div class="gallery">
+            <div class="gallery-main" id="mainImage">
+                {% if images %}
+                <img src="{{ images[0] | to_media_url }}" alt="{{ product.name }}" id="mainImg">
+                {% else %}
+                <div class="placeholder">📦</div>
+                {% endif %}
+            </div>
+            {% if images | length > 1 %}
+            <div class="gallery-thumbs">
+                {% for img in images %}
+                <div class="gallery-thumb{% if loop.first %} active{% endif %}" onclick="setImage('{{ img | to_media_url }}', this)">
+                    <img src="{{ img | to_media_url }}" alt="Image {{ loop.index }}">
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Product Info -->
+        <div class="product-info">
+            {% if product.category %}
+            <div class="product-category">{{ product.category }}</div>
+            {% endif %}
+
+            <h1 class="product-name">{{ product.name }}</h1>
+
+            <div class="product-price-row">
+                <span class="product-price">₦{{ "{:,.0f}".format(product.price) }}</span>
+                {% if product.quantity is none %}
+                <span class="stock-badge in-stock">In Stock</span>
+                {% elif product.quantity > 5 %}
+                <span class="stock-badge in-stock">{{ product.quantity }} available</span>
+                {% elif product.quantity > 0 %}
+                <span class="stock-badge low">Only {{ product.quantity }} left</span>
+                {% else %}
+                <span class="stock-badge oos">Sold Out</span>
+                {% endif %}
+            </div>
+
+            {% if product.description %}
+            <p class="product-desc">{{ product.description }}</p>
+            {% endif %}
+
+            {% if has_variants %}
+            <!-- Variant Selectors -->
+            {% for opt_name, opt_values in options.items() %}
+            <div class="variant-section">
+                <div class="variant-section-title">{{ opt_name }}</div>
+                <div class="variant-pills" data-option="{{ opt_name }}">
+                    {% for val in opt_values %}
+                    <button type="button" class="variant-pill" data-option-name="{{ opt_name }}" data-option-value="{{ val }}" onclick="selectVariantOption('{{ opt_name }}', '{{ val }}', this)">
+                        {{ val }}
+                    </button>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endfor %}
+            {% endif %}
+
+            <hr class="divider">
+
+            {% if product.quantity is none or product.quantity > 0 %}
+            <div class="action-btns">
+                <a href="/store/{{ business.slug }}/checkout/{{ product.id }}" class="btn-buy" id="buyBtn">
+                    Buy Now — ₦{{ "{:,.0f}".format(product.price) }}
+                </a>
+                <button class="btn-cart" id="cartBtn" onclick="addToCart({{ product.id }}, '{{ product.name | e }}')">
+                    🛒 Add to Cart
+                </button>
+            </div>
+            {% else %}
+            <div class="action-btns">
+                <span class="btn-cart" style="flex: 1; opacity: 0.5; cursor: not-allowed;">Sold Out</span>
+            </div>
+            {% endif %}
+
+            <div class="detail-row">
+                <div class="detail-item">
+                    <div class="detail-label">Category</div>
+                    <div class="detail-value">{{ product.category or 'General' }}</div>
+                </div>
+                <div class="detail-item">
+                    <div class="detail-label">Currency</div>
+                    <div class="detail-value">{{ product.currency }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% if related %}
+    <div class="related-section">
+        <h2 class="related-title">You May Also Like</h2>
+        <div class="related-grid">
+            {% for r in related %}
+            <a href="/store/{{ business.slug }}/product/{{ r.id }}" class="related-card">
+                {% if r.image_path %}
+                <img src="{{ r.image_path | to_media_url }}" alt="{{ r.name }}" loading="lazy">
+                {% endif %}
+                <div class="card-body">
+                    <div class="card-name">{{ r.name }}</div>
+                    <div class="card-price">₦{{ "{:,.0f}".format(r.price) }}</div>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+    const slug = "{{ business.slug }}";
+    const basePrice = {{ product.price }};
+    const productId = {{ product.id }};
+    const variants = {{ variants_json|safe }};
+    const hasVariants = {{ 'true' if has_variants else 'false' }};
+    let selectedOptions = {};
+    let selectedVariantId = null;
+
+    function formatPrice(n) {
+        return '₦' + n.toLocaleString('en-NG', {maximumFractionDigits: 0});
+    }
+
+    function setImage(url, thumb) {
+        document.getElementById('mainImg').src = url;
+        document.querySelectorAll('.gallery-thumb').forEach(t => t.classList.remove('active'));
+        thumb.classList.add('active');
+    }
+
+    function showToast(msg) {
+        const t = document.getElementById('toast');
+        t.innerHTML = '✓ ' + msg;
+        t.classList.add('show');
+        setTimeout(() => t.classList.remove('show'), 2500);
+    }
+
+    function selectVariantOption(optName, optValue, btn) {
+        const pills = btn.parentElement.querySelectorAll('.variant-pill');
+        pills.forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        selectedOptions[optName] = optValue;
+
+        // Find matching variant
+        const match = variants.find(v => {
+            const combo = v.combination;
+            return Object.keys(selectedOptions).length === Object.keys(combo).length &&
+                Object.entries(selectedOptions).every(([k, val]) => combo[k] === val);
+        });
+
+        const buyBtn = document.getElementById('buyBtn');
+        const priceEl = document.querySelector('.product-price');
+
+        if (match) {
+            selectedVariantId = match.id;
+            const price = match.price;
+            if (priceEl) priceEl.textContent = formatPrice(price);
+            if (buyBtn) {
+                buyBtn.href = `/store/${slug}/checkout/${productId}?variant=${match.id}`;
+                buyBtn.textContent = `Buy Now — ${formatPrice(price)}`;
+            }
+
+            if (!match.in_stock) {
+                if (buyBtn) { buyBtn.style.opacity = '0.5'; buyBtn.style.pointerEvents = 'none'; }
+            } else {
+                if (buyBtn) { buyBtn.style.opacity = '1'; buyBtn.style.pointerEvents = 'auto'; }
+            }
+        } else {
+            selectedVariantId = null;
+            if (priceEl) priceEl.textContent = formatPrice(basePrice);
+            if (buyBtn) {
+                buyBtn.href = `/store/${slug}/checkout/${productId}`;
+                buyBtn.textContent = `Buy Now — ${formatPrice(basePrice)}`;
+            }
+        }
+    }
+
+    async function addToCart(prodId, productName) {
+        try {
+            const body = {product_id: prodId, quantity: 1};
+            if (selectedVariantId) body.variant_id = selectedVariantId;
+            const res = await fetch(`/store/${slug}/cart/add`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(body)
+            });
+            if (res.ok) { showToast(`${productName} added to cart`); }
+            else { showToast('Could not add to cart'); }
+        } catch { showToast('Network error'); }
+    }
+    </script>
+</body>
+</html>

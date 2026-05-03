@@ -1,0 +1,130 @@
+{# Layout: Services — salons, cleaning, repair, tutoring, logistics #}
+{# Service cards with duration, description, and booking CTA #}
+
+<style>
+    .services-grid {
+        display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+        gap: 1.25rem; padding: 0;
+    }
+    .service-card {
+        background: var(--bg-card); border: 1px solid var(--border);
+        border-radius: var(--radius-lg); overflow: hidden;
+        transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+        display: flex; flex-direction: column;
+    }
+    .service-card:hover { border-color: var(--border-hover); transform: translateY(-4px); box-shadow: 0 12px 40px rgba(0,0,0,0.15); }
+    .service-card-image {
+        width: 100%; aspect-ratio: 16/10; overflow: hidden; position: relative;
+    }
+    .service-card-image img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.4s; }
+    .service-card:hover .service-card-image img { transform: scale(1.05); }
+    .service-card-image-placeholder {
+        width: 100%; height: 100%; display: flex; align-items: center;
+        justify-content: center; background: linear-gradient(135deg, rgba(var(--accent-1-rgb, 99,102,241), 0.1), rgba(var(--accent-2-rgb, 168,85,247), 0.1));
+        font-size: 3rem;
+    }
+    .service-card-body { padding: 1.5rem; display: flex; flex-direction: column; flex: 1; }
+    .service-card-category {
+        font-size: 0.7rem; font-weight: 700; text-transform: uppercase;
+        letter-spacing: 0.08em; color: var(--accent-1); margin-bottom: 0.5rem;
+    }
+    .service-card-name { font-size: 1.15rem; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 0.5rem; }
+    .service-card-desc {
+        font-size: 0.85rem; color: var(--text-secondary); line-height: 1.6;
+        margin-bottom: 1rem; flex: 1;
+        display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+    }
+    .service-card-meta { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.25rem; }
+    .service-meta-item {
+        display: flex; align-items: center; gap: 0.35rem;
+        font-size: 0.78rem; color: var(--text-muted); font-weight: 600;
+    }
+    .service-meta-item svg { width: 14px; height: 14px; stroke: var(--accent-1); }
+    .service-card-footer { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+    .service-card-price {
+        font-size: 1.3rem; font-weight: 800;
+        background: var(--gradient-accent); -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent; background-clip: text;
+    }
+    .service-card-price small { font-size: 0.7rem; font-weight: 600; -webkit-text-fill-color: var(--text-muted); }
+    .service-book-btn {
+        padding: 0.65rem 1.5rem; background: var(--gradient-accent); color: white;
+        border-radius: var(--radius); font-size: 0.85rem; font-weight: 700;
+        text-decoration: none; transition: all 0.3s; border: none;
+        cursor: pointer; font-family: inherit;
+    }
+    .service-book-btn:hover { box-shadow: 0 6px 20px rgba(0,0,0,0.25); transform: translateY(-1px); }
+    @media (max-width: 600px) {
+        .services-grid { grid-template-columns: 1fr; }
+    }
+</style>
+
+<div class="container">
+    <div class="section-header">
+        <h2 class="section-title">Our {{ catalog_label }}</h2>
+        <span class="section-count">{{ products | length }} {{ catalog_label|lower }}</span>
+    </div>
+
+    {% set categories = products | map(attribute='category') | select('string') | unique | sort | list %}
+    {% if categories | length > 1 %}
+    <div class="category-filters">
+        <button class="cat-pill active" onclick="filterCategory('all', this)">All</button>
+        {% for cat in categories %}
+        <button class="cat-pill" onclick="filterCategory('{{ cat }}', this)">{{ cat }}</button>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="services-grid">
+        {% for product in products %}
+        <div class="service-card" data-category="{{ product.category or '' }}" style="animation-delay: {{ loop.index0 * 0.08 }}s">
+            <a href="/store/{{ business.slug }}/product/{{ product.id }}" style="text-decoration:none; color:inherit;">
+                <div class="service-card-image">
+                    {% if product.image_path %}
+                    <img src="{{ product.image_path | to_media_url }}" alt="{{ product.name }}" loading="lazy">
+                    {% else %}
+                    <div class="service-card-image-placeholder">✨</div>
+                    {% endif %}
+                </div>
+            </a>
+            <div class="service-card-body">
+                {% if product.category %}
+                <div class="service-card-category">{{ product.category }}</div>
+                {% endif %}
+                <div class="service-card-name">{{ product.name }}</div>
+                {% if product.description %}
+                <div class="service-card-desc">{{ product.description }}</div>
+                {% endif %}
+                <div class="service-card-meta">
+                    <div class="service-meta-item">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+                        Available
+                    </div>
+                    {% if product.quantity is not none and product.quantity > 0 %}
+                    <div class="service-meta-item">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+                        {{ product.quantity }} slots
+                    </div>
+                    {% endif %}
+                </div>
+                <div class="service-card-footer">
+                    <div class="service-card-price">₦{{ "{:,.0f}".format(product.price) }}</div>
+                    {% if product.quantity is none or product.quantity > 0 %}
+                    <a href="/store/{{ business.slug }}/checkout/{{ product.id }}" class="service-book-btn">{{ cta_label }}</a>
+                    {% else %}
+                    <span class="service-book-btn" style="opacity:0.4; cursor:not-allowed;">Unavailable</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    {% if not products %}
+    <div class="empty">
+        <div class="empty-icon">🛠️</div>
+        <h3>Services Coming Soon</h3>
+        <p>We're preparing our service catalog. Check back soon!</p>
+    </div>
+    {% endif %}
+</div>

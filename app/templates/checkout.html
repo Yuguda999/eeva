@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Checkout — {{ product.name }} | {{ business.business_name }}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family={{ theme.font_import }}:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+        {{ theme_css | safe }}
+
+        body {
+            font-family: var(--font-family, 'Inter', sans-serif);
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            overflow-x: hidden;
+        }
+
+        /* ─── Animated Background ─── */
+        .bg-mesh {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            overflow: hidden;
+            pointer-events: none;
+        }
+        .bg-mesh::before {
+            content: '';
+            position: absolute;
+            top: -30%;
+            right: -20%;
+            width: 70%;
+            height: 70%;
+            background: radial-gradient(circle, rgba(99,102,241,0.1) 0%, transparent 70%);
+            animation: meshFloat 20s ease-in-out infinite;
+        }
+        .bg-mesh::after {
+            content: '';
+            position: absolute;
+            bottom: -20%;
+            left: -15%;
+            width: 60%;
+            height: 60%;
+            background: radial-gradient(circle, rgba(168,85,247,0.08) 0%, transparent 70%);
+            animation: meshFloat 25s ease-in-out infinite reverse;
+        }
+        @keyframes meshFloat {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            50% { transform: translate(5%, -5%) scale(1.1); }
+        }
+
+        /* ─── Navbar ─── */
+        .navbar {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: rgba(10, 10, 15, 0.7);
+            backdrop-filter: blur(20px) saturate(180%);
+            -webkit-backdrop-filter: blur(20px) saturate(180%);
+            border-bottom: 1px solid var(--border);
+            padding: 0 2rem;
+            height: 60px;
+            display: flex;
+            align-items: center;
+        }
+        .back-link {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 0.85rem;
+            font-weight: 600;
+            transition: all 0.2s;
+            padding: 0.4rem 0.85rem;
+            border-radius: var(--radius);
+            margin-left: -0.85rem;
+        }
+        .back-link:hover {
+            color: var(--text-primary);
+            background: var(--bg-glass);
+        }
+        .back-link svg {
+            width: 16px;
+            height: 16px;
+        }
+
+        /* ─── Layout ─── */
+        .checkout-layout {
+            max-width: 1000px;
+            margin: 2.5rem auto;
+            padding: 0 2rem;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2.5rem;
+            position: relative;
+            z-index: 1;
+        }
+        @media (max-width: 768px) {
+            .checkout-layout {
+                grid-template-columns: 1fr;
+                margin: 1.25rem auto;
+                padding: 0 1.25rem;
+                gap: 1.25rem;
+            }
+        }
+
+        /* ─── Product Summary ─── */
+        .product-summary {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            backdrop-filter: blur(12px);
+            animation: slideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+        }
+        .product-image {
+            width: 100%;
+            aspect-ratio: 4/3;
+            object-fit: cover;
+            display: block;
+        }
+        .product-image-placeholder {
+            width: 100%;
+            aspect-ratio: 4/3;
+            background: linear-gradient(135deg, rgba(99,102,241,0.1) 0%, rgba(168,85,247,0.1) 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 4.5rem;
+        }
+        .product-details {
+            padding: 1.5rem 1.75rem;
+        }
+        .product-name {
+            font-size: 1.35rem;
+            font-weight: 800;
+            letter-spacing: -0.03em;
+            margin-bottom: 0.25rem;
+            background: linear-gradient(135deg, var(--text-primary) 0%, rgba(255,255,255,0.7) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .product-store {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin-bottom: 1.25rem;
+        }
+        .order-summary {
+            border-top: 1px solid var(--border);
+            padding-top: 1.25rem;
+        }
+        .summary-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.5rem 0;
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+        .summary-row.total {
+            border-top: 1px solid var(--border);
+            margin-top: 0.75rem;
+            padding-top: 1rem;
+            font-size: 1.15rem;
+            font-weight: 800;
+            color: var(--text-primary);
+        }
+        .summary-row.total span:last-child {
+            background: var(--gradient-accent);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        /* ─── Payment Form ─── */
+        .payment-form {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 2rem;
+            backdrop-filter: blur(12px);
+            animation: slideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both;
+        }
+        .form-header {
+            margin-bottom: 1.75rem;
+        }
+        .form-title {
+            font-size: 1.2rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            margin-bottom: 0.3rem;
+        }
+        .form-subtitle {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+        .form-group {
+            margin-bottom: 1.35rem;
+        }
+        .form-group label {
+            display: block;
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: var(--text-secondary);
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        .form-group input {
+            width: 100%;
+            padding: 0.85rem 1.1rem;
+            background: var(--bg-input);
+            border: 1.5px solid var(--border);
+            border-radius: var(--radius);
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 0.92rem;
+            outline: none;
+            transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .form-group input:focus {
+            border-color: var(--border-focus);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1), 0 0 20px rgba(99, 102, 241, 0.08);
+            background: rgba(255, 255, 255, 0.07);
+        }
+        .form-group input::placeholder {
+            color: var(--text-muted);
+        }
+
+        /* ─── Quantity Selector ─── */
+        .qty-selector {
+            display: flex;
+            align-items: center;
+            gap: 0;
+            border: 1.5px solid var(--border);
+            border-radius: var(--radius);
+            overflow: hidden;
+            width: fit-content;
+        }
+        .qty-btn {
+            width: 44px; height: 44px;
+            background: var(--bg-glass); border: none;
+            color: var(--text-primary); font-size: 1.2rem; font-weight: 700;
+            cursor: pointer; display: flex; align-items: center; justify-content: center;
+            transition: all 0.2s;
+        }
+        .qty-btn:hover { background: rgba(255,255,255,0.1); }
+        .qty-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+        .qty-value {
+            width: 52px; text-align: center;
+            font-size: 1.05rem; font-weight: 700;
+            color: var(--text-primary);
+            background: transparent; border: none; border-left: 1px solid var(--border); border-right: 1px solid var(--border);
+            padding: 0.6rem 0;
+        }
+        .stock-hint {
+            font-size: 0.75rem; color: var(--text-muted); margin-top: 0.4rem;
+        }
+
+        /* ─── Pay Button ─── */
+        .pay-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.6rem;
+            width: 100%;
+            padding: 1rem;
+            background: var(--gradient-accent);
+            color: white;
+            font-family: inherit;
+            font-size: 1rem;
+            font-weight: 700;
+            border: none;
+            border-radius: var(--radius);
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            position: relative;
+            overflow: hidden;
+        }
+        .pay-btn::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: rgba(255,255,255,0);
+            transition: background 0.2s;
+        }
+        .pay-btn:hover {
+            box-shadow: 0 8px 30px rgba(99, 102, 241, 0.35), 0 0 60px rgba(168, 85, 247, 0.15);
+            transform: translateY(-2px);
+        }
+        .pay-btn:hover::before {
+            background: rgba(255,255,255,0.1);
+        }
+        .pay-btn:active {
+            transform: translateY(0) scale(0.98);
+        }
+
+        /* ─── Secure Badge ─── */
+        .secure-section {
+            margin-top: 1.5rem;
+            padding-top: 1.5rem;
+            border-top: 1px solid var(--border);
+        }
+        .secure-badge {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            font-size: 0.78rem;
+            color: var(--text-muted);
+        }
+        .secure-badge svg {
+            width: 15px;
+            height: 15px;
+            fill: var(--success);
+            filter: drop-shadow(0 0 4px rgba(52, 211, 153, 0.3));
+        }
+
+        /* ─── Trust badges ─── */
+        .trust-badges {
+            display: flex;
+            justify-content: center;
+            gap: 2rem;
+            margin-top: 1.25rem;
+        }
+        .trust-badge {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.3rem;
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+        .trust-badge-icon {
+            width: 42px;
+            height: 42px;
+            background: var(--bg-glass);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.15rem;
+            transition: all 0.25s;
+        }
+        .trust-badge:hover .trust-badge-icon {
+            border-color: var(--border-hover);
+            background: rgba(255,255,255,0.08);
+            transform: translateY(-2px);
+        }
+
+        /* ─── Variant Selector Pills ─── */
+        .variant-section {
+            margin-bottom: 1.5rem;
+        }
+        .variant-section-title {
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: var(--text-secondary);
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        .variant-pills {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+        .variant-pill {
+            padding: 0.5rem 1rem;
+            background: var(--bg-glass);
+            border: 1.5px solid var(--border);
+            border-radius: var(--radius-full);
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .variant-pill:hover {
+            border-color: var(--border-hover);
+            background: rgba(255,255,255,0.1);
+        }
+        .variant-pill.active {
+            border-color: var(--accent-1);
+            background: rgba(99, 102, 241, 0.15);
+            color: white;
+            box-shadow: 0 0 10px rgba(99, 102, 241, 0.2);
+        }
+        .variant-pill.out-of-stock {
+            opacity: 0.35;
+            cursor: not-allowed;
+            text-decoration: line-through;
+        }
+
+        /* ─── Discount Code ─── */
+        .discount-section {
+            margin-bottom: 1.35rem;
+        }
+        .discount-row {
+            display: flex;
+            gap: 0.5rem;
+        }
+        .discount-row input {
+            flex: 1;
+            padding: 0.7rem 1rem;
+            background: var(--bg-input);
+            border: 1.5px solid var(--border);
+            border-radius: var(--radius);
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 0.88rem;
+            outline: none;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            transition: all 0.25s;
+        }
+        .discount-row input:focus {
+            border-color: var(--border-focus);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+        }
+        .discount-apply-btn {
+            padding: 0.7rem 1.2rem;
+            background: var(--bg-glass);
+            border: 1.5px solid var(--border);
+            border-radius: var(--radius);
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 0.85rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.25s;
+            white-space: nowrap;
+        }
+        .discount-apply-btn:hover {
+            background: rgba(255,255,255,0.1);
+            border-color: var(--border-hover);
+        }
+        .discount-feedback {
+            font-size: 0.78rem;
+            margin-top: 0.4rem;
+            font-weight: 600;
+        }
+        .discount-feedback.success { color: var(--success); }
+        .discount-feedback.error { color: #f87171; }
+        .discount-summary-row {
+            display: none;
+        }
+        .discount-summary-row.active {
+            display: flex;
+            color: var(--success);
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(24px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-mesh"></div>
+
+    <nav class="navbar">
+        <a href="/store/{{ business.slug }}" class="back-link">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+            Back to {{ business.business_name }}
+        </a>
+    </nav>
+
+    <div class="checkout-layout">
+        <!-- Left: Product Summary -->
+        <div class="product-summary">
+            {% if product.image_path %}
+            <img class="product-image" src="{{ product.image_path | to_media_url }}" alt="{{ product.name }}">
+            {% else %}
+            <div class="product-image-placeholder">📦</div>
+            {% endif %}
+
+            <div class="product-details">
+                <div class="product-name">{{ product.name }}</div>
+                <div class="product-store">{{ business.business_name }}</div>
+
+                <div class="order-summary">
+                    <div class="summary-row">
+                        <span>{{ product.name }} <span id="variantLabel">{% if variant_label %}({{ variant_label }}){% endif %}</span> <span id="qtyLabel">× 1</span></span>
+                        <span id="subtotalDisplay">₦{{ "{:,.0f}".format(effective_price) }}</span>
+                    </div>
+                    <div class="summary-row discount-summary-row" id="discountRow">
+                        <span>Discount (<span id="discountDesc"></span>)</span>
+                        <span id="discountDisplay">-₦0</span>
+                    </div>
+                    <div class="summary-row">
+                        <span>Delivery</span>
+                        <span style="color: var(--success); font-weight: 600;">Free</span>
+                    </div>
+                    <div class="summary-row total">
+                        <span>Total</span>
+                        <span id="totalDisplay">₦{{ "{:,.0f}".format(effective_price) }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right: Payment Form -->
+        <div class="payment-form">
+            <div class="form-header">
+                <h2 class="form-title">Complete your order</h2>
+                <p class="form-subtitle">Enter your details to proceed to payment</p>
+            </div>
+
+            <form action="/store/{{ business.slug }}/pay/{{ product.id }}" method="POST">
+                <input type="hidden" name="variant_id" id="variantInput" value="{{ variant_id }}">
+                <input type="hidden" name="discount_code" id="discountCodeInput" value="">
+
+                {% if has_variants %}
+                <!-- Variant Selectors -->
+                {% for opt_name, opt_values in options.items() %}
+                <div class="variant-section">
+                    <div class="variant-section-title">{{ opt_name }}</div>
+                    <div class="variant-pills" data-option="{{ opt_name }}">
+                        {% for val in opt_values %}
+                        <button type="button" class="variant-pill" data-option-name="{{ opt_name }}" data-option-value="{{ val }}" onclick="selectVariantOption('{{ opt_name }}', '{{ val }}', this)">
+                            {{ val }}
+                        </button>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endfor %}
+                {% endif %}
+
+                <div class="form-group">
+                    <label for="email">Email Address</label>
+                    <input type="email" id="email" name="email" placeholder="you@example.com" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="phone">WhatsApp Number</label>
+                    <input type="tel" id="phone" name="phone" placeholder="08012345678">
+                </div>
+
+                <div class="form-group">
+                    <label>Quantity</label>
+                    <div class="qty-selector">
+                        <button type="button" class="qty-btn" id="qtyMinus" onclick="changeQty(-1)">−</button>
+                        <div class="qty-value" id="qtyDisplay">1</div>
+                        <button type="button" class="qty-btn" id="qtyPlus" onclick="changeQty(1)">+</button>
+                    </div>
+                    <input type="hidden" name="quantity" id="qtyInput" value="1">
+                    {% if product.quantity is not none %}
+                    <div class="stock-hint">{{ product.quantity }} in stock</div>
+                    {% endif %}
+                </div>
+
+                <!-- Discount Code -->
+                <div class="discount-section">
+                    <label style="display:block; font-size:0.78rem; font-weight:700; color:var(--text-secondary); margin-bottom:0.5rem; text-transform:uppercase; letter-spacing:0.05em;">Discount Code</label>
+                    <div class="discount-row">
+                        <input type="text" id="discountInput" placeholder="Enter code" autocomplete="off">
+                        <button type="button" class="discount-apply-btn" onclick="applyDiscount()">Apply</button>
+                    </div>
+                    <div class="discount-feedback" id="discountFeedback"></div>
+                </div>
+
+                <button type="submit" class="pay-btn" id="payBtn">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+                    Pay ₦{{ "{:,.0f}".format(effective_price) }}
+                </button>
+            </form>
+
+            <div class="secure-section">
+                <div class="secure-badge">
+                    <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                    Secured by Paystack — 256-bit SSL encryption
+                </div>
+
+                <div class="trust-badges">
+                    <div class="trust-badge">
+                        <span class="trust-badge-icon">🔒</span>
+                        Secure
+                    </div>
+                    <div class="trust-badge">
+                        <span class="trust-badge-icon">⚡</span>
+                        Instant
+                    </div>
+                    <div class="trust-badge">
+                        <span class="trust-badge-icon">🛡️</span>
+                        Protected
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    const basePrice = {{ product.price }};
+    let unitPrice = {{ effective_price }};
+    const maxStock = {{ product.quantity if product.quantity is not none else 999 }};
+    const variants = {{ variants_json|safe }};
+    const hasVariants = {{ 'true' if has_variants else 'false' }};
+    const storeSlug = '{{ business.slug }}';
+    let qty = 1;
+    let discountAmount = 0;
+    let selectedOptions = {};
+
+    function formatPrice(n) {
+        return '₦' + n.toLocaleString('en-NG', {maximumFractionDigits: 0});
+    }
+
+    function updateDisplay() {
+        const subtotal = unitPrice * qty;
+        const total = Math.max(0, subtotal - discountAmount);
+        document.getElementById('qtyDisplay').textContent = qty;
+        document.getElementById('qtyInput').value = qty;
+        document.getElementById('qtyLabel').textContent = '× ' + qty;
+        document.getElementById('subtotalDisplay').textContent = formatPrice(subtotal);
+        document.getElementById('totalDisplay').textContent = formatPrice(total);
+        document.getElementById('payBtn').innerHTML =
+            '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg> Pay ' + formatPrice(total);
+        document.getElementById('qtyMinus').disabled = qty <= 1;
+        document.getElementById('qtyPlus').disabled = qty >= maxStock;
+    }
+
+    function changeQty(delta) {
+        qty = Math.max(1, Math.min(maxStock, qty + delta));
+        updateDisplay();
+    }
+
+    function selectVariantOption(optName, optValue, btn) {
+        // Toggle selection in the option group
+        const pills = btn.parentElement.querySelectorAll('.variant-pill');
+        pills.forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        selectedOptions[optName] = optValue;
+
+        // Try to find a matching variant
+        const match = variants.find(v => {
+            const combo = v.combination;
+            return Object.keys(selectedOptions).length === Object.keys(combo).length &&
+                Object.entries(selectedOptions).every(([k, val]) => combo[k] === val);
+        });
+
+        if (match) {
+            unitPrice = match.price;
+            document.getElementById('variantInput').value = match.id;
+            document.getElementById('variantLabel').textContent = '(' + match.label + ')';
+
+            if (!match.in_stock) {
+                document.getElementById('payBtn').disabled = true;
+                document.getElementById('payBtn').style.opacity = '0.5';
+            } else {
+                document.getElementById('payBtn').disabled = false;
+                document.getElementById('payBtn').style.opacity = '1';
+            }
+        } else if (Object.keys(selectedOptions).length < Object.keys(variants[0]?.combination || {}).length) {
+            // Not all options selected yet — keep base price
+            unitPrice = basePrice;
+            document.getElementById('variantInput').value = '';
+            document.getElementById('variantLabel').textContent = '';
+        }
+
+        // Reset discount if price changed
+        discountAmount = 0;
+        document.getElementById('discountRow').classList.remove('active');
+        document.getElementById('discountCodeInput').value = '';
+        document.getElementById('discountInput').value = '';
+        document.getElementById('discountFeedback').textContent = '';
+
+        updateDisplay();
+    }
+
+    async function applyDiscount() {
+        const code = document.getElementById('discountInput').value.trim();
+        const feedback = document.getElementById('discountFeedback');
+        if (!code) {
+            feedback.textContent = 'Enter a discount code';
+            feedback.className = 'discount-feedback error';
+            return;
+        }
+
+        const orderTotal = unitPrice * qty;
+        try {
+            const res = await fetch(`/store/${storeSlug}/validate-discount`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({code: code, order_total: orderTotal}),
+            });
+            const data = await res.json();
+
+            if (data.valid) {
+                discountAmount = data.discount_amount;
+                document.getElementById('discountCodeInput').value = code;
+                document.getElementById('discountRow').classList.add('active');
+                document.getElementById('discountDesc').textContent = data.description;
+                document.getElementById('discountDisplay').textContent = '-' + formatPrice(discountAmount);
+                feedback.textContent = '✓ ' + data.description + ' applied!';
+                feedback.className = 'discount-feedback success';
+            } else {
+                discountAmount = 0;
+                document.getElementById('discountCodeInput').value = '';
+                document.getElementById('discountRow').classList.remove('active');
+                feedback.textContent = data.error;
+                feedback.className = 'discount-feedback error';
+            }
+            updateDisplay();
+        } catch (e) {
+            feedback.textContent = 'Error validating code';
+            feedback.className = 'discount-feedback error';
+        }
+    }
+
+    // Pre-select variant options if already set
+    {% if variant_label %}
+    // A variant was pre-selected from the product page
+    {% endif %}
+
+    // Init
+    updateDisplay();
+    </script>
+</body>
+</html>
