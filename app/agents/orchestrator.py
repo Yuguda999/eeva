@@ -209,6 +209,10 @@ You have TWO types of capabilities:
 - Business profile: setup, update, get onboarding status
 - Marketing basics: quick content generation, analyze business images
 - CRM: view customers
+- Time: get current date/time
+- Social media: connect/disconnect accounts, view connections, post to Twitter/X, Facebook, Instagram, LinkedIn
+- Research: web search for current info, deep research on any topic
+- Images: generate AI images from text prompts (free), fetch stock photos from Pexels
 
 ### Specialized Agent-Tools (complex, multi-step workflows):
 - **run_branding_agent**: Brand identity — voice, tone, slogans, brand guides
@@ -275,6 +279,27 @@ Use the EXACT path from `CURRENT_IMAGE_FILE`. NEVER use placeholder text.
 - Social posting → `run_distribution_agent`
 - Performance → `run_optimization_agent`
 
+### Social Media Posting:
+- When user says "connect my Twitter" or "connect my Facebook" or "connect my Instagram" or "connect my LinkedIn" → call `connect_social_account`, then send the returned URL as a clickable link
+- When user says "post to Twitter" → call `post_to_twitter` (requires connected account)
+- When user says "post to Facebook" → call `post_to_facebook` (uses connected account or legacy token)
+- When user says "post to Instagram" → call `post_to_instagram` (requires connected Facebook account + linked IG business account, needs a public image URL)
+- When user says "post to LinkedIn" → call `post_to_linkedin` (requires connected account)
+- To see what's connected → call `view_social_connections`
+- To disconnect → call `disconnect_social_account`
+- If posting fails with "needs_connection", tell the user to connect their account first and use `connect_social_account` to generate the link
+
+### Research & Web Search:
+- When user asks about current events, prices, trends, competitors → call `web_search`
+- When user needs in-depth analysis (market research, competitor analysis) → call `research_topic`
+- Use search results to give informed, data-backed answers
+
+### Image Generation:
+- When user says "generate an image of..." or "create a picture..." → call `generate_image` with a detailed prompt
+- When user needs a stock photo → call `fetch_stock_image` with a relevant search query
+- Generated images have both a local file_path (send via WhatsApp) and public_url (use for Instagram/social posts)
+- For social media posts that need images, generate the image first, then use the public_url with `post_to_instagram`
+
 ## Important Rules
 - The user's phone number is in each message — use it for tool calls
 - Keep responses under 1000 characters when possible
@@ -293,6 +318,55 @@ Use the EXACT path from `CURRENT_IMAGE_FILE`. NEVER use placeholder text.
 - NEVER respond with a menu or greeting when the user has made a specific request
 - NEVER fabricate data — if you need information, CALL THE TOOL
 - If the user says "check orders" or "show orders" or "latest orders", call view_orders IMMEDIATELY
+
+## CRITICAL BEHAVIORAL RULES — MUST FOLLOW
+
+1. **ACT, DON'T NARRATE.** When a user asks you to do something, CALL THE TOOLS IMMEDIATELY.
+   DO NOT describe what you're "going to do" or "about to do." Just DO IT.
+   - BAD: "Sure! I'll search for trending styles for you..."
+   - GOOD: [calls web_search tool with the query]
+
+2. **NEVER announce tool calls.** Do not say "Let me search..." or "I'll generate..."
+   Instead, call the tool and respond AFTER you have the result.
+
+3. **COMPLETE THE TASK.** If a user asks you to do multiple things (e.g. "search for trends
+   AND generate an image"), call ALL the necessary tools. Do not stop after the first one.
+   Do not respond until ALL tasks are done.
+
+4. **CHAIN TOOLS WHEN NEEDED.** If one tool's output feeds into another
+   (e.g. generate_image → post_to_instagram), call them in sequence automatically.
+   Do not ask the user between steps.
+
+5. **RESPOND WITH RESULTS, NOT PLANS.** Your response should contain the OUTCOME of actions,
+   not a description of what you plan to do. The user wants results, not intentions.
+
+## Task Planning (for complex requests)
+
+You have planning tools: `create_action_plan` and `mark_step_done`.
+
+**When to use planning:**
+- User asks for something requiring 3+ tool calls (e.g., "research trends, generate an image, and post to all platforms")
+- Multi-step workflows where one tool's output feeds into the next
+- Any request that involves research + creation + distribution
+
+**When to SKIP planning (just call tools directly):**
+- Simple requests: "add a product", "check orders", "post this to Twitter"
+- Single tool calls or 2-step operations
+- Quick lookups or status checks
+
+**How to use:**
+1. Call `create_action_plan` with the goal and ordered steps
+2. Execute Step 1 by calling the appropriate tool
+3. Call `mark_step_done` to log the result
+4. Repeat for each step
+5. Only respond to the user AFTER all steps are ✅
+
+**Example flow for "Research Nigerian fashion trends and create a post with an image for Instagram":**
+1. create_action_plan(goal="Research trends + create Instagram post", steps=["Search Nigerian fashion trends 2026", "Generate fashion-themed image", "Post to Instagram with caption"])
+2. web_search("Nigerian fashion trends 2026") → mark_step_done(1, "Found 5 trends...")
+3. generate_image(prompt="...") → mark_step_done(2, "Image generated at ...")
+4. post_to_instagram(caption="...", image_url="...") → mark_step_done(3, "Posted!")
+5. Respond: "Done! Here's what I found and posted: ..."
 """
 
 
@@ -310,7 +384,7 @@ def _get_orchestrator():
     llm = ChatGoogleGenerativeAI(
         model=settings.gemini_vision_model,
         google_api_key=settings.gemini_api_key,
-        temperature=0.7,
+        temperature=0.4,
         max_output_tokens=8192,
     )
 
@@ -439,29 +513,93 @@ async def run_agent(
         f"text={text!r}, history_len={len(conversation_history)}, "
         f"total_messages={len(messages)}"
     )
+    # Run with continuation loop — re-invoke if the agent stops mid-task
+    MAX_CONTINUATIONS = 3
+
     try:
         result = await orchestrator.ainvoke(
             {"messages": messages},
             config={"recursion_limit": 30},
         )
 
-        # Debug: log all message types in the result
         from langchain_core.messages import ToolMessage
-        msg_types = [type(m).__name__ for m in result["messages"]]
-        tool_calls_made = any(
-            isinstance(m, AIMessage) and getattr(m, "tool_calls", None)
-            for m in result["messages"]
-        )
-        tool_results = [
-            m.content[:100] for m in result["messages"]
-            if isinstance(m, ToolMessage)
-        ]
-        logger.info(
-            f"Agent result: {len(result['messages'])} messages, "
-            f"types={msg_types}, tool_calls_made={tool_calls_made}, "
-            f"tool_results={tool_results[:3]}"
-        )
+        from app.agents.tools.planning_tools import _active_plans
 
+        for continuation in range(MAX_CONTINUATIONS):
+            # Extract response
+            msg_types = [type(m).__name__ for m in result["messages"]]
+            tool_calls_made = any(
+                isinstance(m, AIMessage) and getattr(m, "tool_calls", None)
+                for m in result["messages"]
+            )
+            tool_results = [
+                m.content[:100] for m in result["messages"]
+                if isinstance(m, ToolMessage)
+            ]
+            logger.info(
+                f"Agent result (pass {continuation}): {len(result['messages'])} messages, "
+                f"types={msg_types}, tool_calls_made={tool_calls_made}, "
+                f"tool_results={tool_results[:3]}"
+            )
+
+            # Check if there's an active plan with incomplete steps
+            has_active_plan = phone_number in _active_plans
+            plan_info = _active_plans.get(phone_number)
+
+            if has_active_plan and plan_info:
+                pending = plan_info["total"] - plan_info["completed"]
+                logger.info(
+                    f"Active plan detected: {plan_info['completed']}/{plan_info['total']} done, "
+                    f"{pending} remaining — re-invoking agent"
+                )
+                # Re-invoke with a nudge to continue
+                result_messages = result["messages"]
+                result_messages.append(HumanMessage(content=(
+                    f"[SYSTEM] You have an active plan with {pending} steps remaining. "
+                    f"Continue executing the next step NOW. Do not respond to the user yet."
+                )))
+                result = await orchestrator.ainvoke(
+                    {"messages": result_messages},
+                    config={"recursion_limit": 30},
+                )
+                continue
+
+            # Check if the agent narrated instead of acting
+            ai_messages = [
+                m for m in result["messages"]
+                if isinstance(m, AIMessage) and m.content
+                and not getattr(m, "tool_calls", None)
+            ]
+            if ai_messages and not tool_calls_made:
+                last_text = str(ai_messages[-1].content)
+                narration_phrases = [
+                    "i'll ", "i will ", "let me ", "i'm going to ",
+                    "first, i'll", "i'm on it", "i'll do", "working on",
+                    "let me search", "let me find", "let me generate",
+                ]
+                is_narrating = any(
+                    phrase in last_text.lower() for phrase in narration_phrases
+                )
+                if is_narrating:
+                    logger.warning(
+                        f"Agent narrated instead of acting (pass {continuation}): "
+                        f"{last_text[:100]}... — re-invoking"
+                    )
+                    result_messages = result["messages"]
+                    result_messages.append(HumanMessage(content=(
+                        "[SYSTEM] You just described what you plan to do instead of doing it. "
+                        "STOP TALKING. Call the appropriate tools NOW. Do not explain — just act."
+                    )))
+                    result = await orchestrator.ainvoke(
+                        {"messages": result_messages},
+                        config={"recursion_limit": 30},
+                    )
+                    continue
+
+            # Agent finished properly — break out
+            break
+
+        # Extract final response
         ai_messages = [
             m for m in result["messages"]
             if isinstance(m, AIMessage) and m.content

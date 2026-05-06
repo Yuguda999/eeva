@@ -64,6 +64,18 @@ from app.agents.tools.discount_tools import (
     view_discount_codes,
 )
 from app.agents.tools.time_tools import get_current_time
+from app.agents.tools.social_tools import (
+    connect_social_account,
+    disconnect_social_account,
+    view_social_connections,
+    post_to_twitter,
+    post_to_facebook,
+    post_to_instagram,
+    post_to_linkedin,
+)
+from app.agents.tools.research_tools import web_search, research_topic
+from app.agents.tools.image_tools import generate_image, fetch_stock_image
+from app.agents.tools.planning_tools import create_action_plan, mark_step_done
 
 # ─── All direct tools (backward-compatible flat list) ────────────────────────
 
@@ -123,6 +135,23 @@ DIRECT_TOOLS = [
     view_members,
     # Time
     get_current_time,
+    # Social media
+    connect_social_account,
+    disconnect_social_account,
+    view_social_connections,
+    post_to_twitter,
+    post_to_facebook,
+    post_to_instagram,
+    post_to_linkedin,
+    # Research
+    web_search,
+    research_topic,
+    # Image
+    generate_image,
+    fetch_stock_image,
+    # Planning (internal)
+    create_action_plan,
+    mark_step_done,
 ]
 
 # Backward compatibility alias

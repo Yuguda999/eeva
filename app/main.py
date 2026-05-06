@@ -18,6 +18,7 @@ from app.routers.webhook import router as webhook_router
 from app.routers.storefront import router as storefront_router
 from app.routers.cart import router as cart_router
 from app.routers.dashboard import router as dashboard_router
+from app.routers.auth_router import router as auth_router
 from app.services.scheduler_service import start_scheduler, stop_scheduler
 
 # ─── Logging ─────────────────────────────────────────────────────────────────
@@ -87,6 +88,7 @@ app.include_router(webhook_router)
 app.include_router(storefront_router)
 app.include_router(cart_router)
 app.include_router(dashboard_router)
+app.include_router(auth_router)
 
 
 # ─── Health Check ────────────────────────────────────────────────────────────

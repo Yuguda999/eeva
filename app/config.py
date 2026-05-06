@@ -85,7 +85,45 @@ class Settings(BaseSettings):
     )
     facebook_page_id: str = Field(
         default="",
-        description="Facebook Page ID for posting",
+        description="Facebook Page ID for posting (legacy — per-business OAuth preferred)",
+    )
+    facebook_app_id: str = Field(
+        default="",
+        description="Facebook App ID (for OAuth flows)",
+    )
+    facebook_app_secret: str = Field(
+        default="",
+        description="Facebook App Secret (for OAuth flows)",
+    )
+
+    # --- Twitter / X API ---
+    twitter_client_id: str = Field(
+        default="",
+        description="Twitter/X OAuth 2.0 Client ID",
+    )
+    twitter_client_secret: str = Field(
+        default="",
+        description="Twitter/X OAuth 2.0 Client Secret",
+    )
+
+    # --- LinkedIn API ---
+    linkedin_client_id: str = Field(
+        default="",
+        description="LinkedIn OAuth 2.0 Client ID",
+    )
+    linkedin_client_secret: str = Field(
+        default="",
+        description="LinkedIn OAuth 2.0 Client Secret",
+    )
+
+    # --- Search API ---
+    tavily_api_key: str = Field(
+        default="",
+        description="Tavily API key for web search (free at tavily.com)",
+    )
+    pexels_api_key: str = Field(
+        default="",
+        description="Pexels API key for stock photos (free at pexels.com/api)",
     )
 
     # --- Media Generation APIs (optional) ---

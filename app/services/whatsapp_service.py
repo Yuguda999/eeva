@@ -59,6 +59,72 @@ async def send_text_message(phone_number: str, text: str) -> dict:
             raise
 
 
+async def send_image_message(
+    phone_number: str,
+    image_path: str,
+    caption: str = "",
+) -> dict:
+    """Send an image message to a WhatsApp user.
+
+    Uploads the image to WhatsApp's media endpoint first, then sends it.
+
+    Args:
+        phone_number: Recipient's phone number.
+        image_path: Local file path to the image.
+        caption: Optional caption text for the image.
+
+    Returns:
+        WhatsApp API response dict.
+    """
+    import mimetypes
+    from pathlib import Path
+
+    file_path = Path(image_path)
+    if not file_path.exists():
+        raise FileNotFoundError(f"Image not found: {image_path}")
+
+    mime_type = mimetypes.guess_type(str(file_path))[0] or "image/png"
+
+    # Step 1: Upload media to WhatsApp
+    upload_url = (
+        f"https://graph.facebook.com/{settings.whatsapp_api_version}"
+        f"/{settings.whatsapp_phone_number_id}/media"
+    )
+
+    async with httpx.AsyncClient(timeout=30.0) as client:
+        # Upload the image file
+        with open(file_path, "rb") as f:
+            upload_response = await client.post(
+                upload_url,
+                headers={"Authorization": f"Bearer {settings.whatsapp_access_token}"},
+                data={"messaging_product": "whatsapp", "type": mime_type},
+                files={"file": (file_path.name, f, mime_type)},
+            )
+        upload_response.raise_for_status()
+        media_id = upload_response.json().get("id")
+        logger.info(f"Uploaded media {file_path.name}: {media_id}")
+
+        # Step 2: Send image message
+        payload = {
+            "messaging_product": "whatsapp",
+            "to": phone_number,
+            "type": "image",
+            "image": {"id": media_id},
+        }
+        if caption:
+            payload["image"]["caption"] = caption
+
+        response = await client.post(
+            WHATSAPP_API_URL,
+            headers=HEADERS,
+            json=payload,
+        )
+        response.raise_for_status()
+        result = response.json()
+        logger.info(f"Sent image to {phone_number}: {file_path.name}")
+        return result
+
+
 async def send_long_message(phone_number: str, text: str, max_length: int = 4096) -> list[dict]:
     """Send a long message, splitting into chunks if necessary.
     

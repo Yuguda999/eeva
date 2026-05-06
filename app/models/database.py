@@ -786,6 +786,34 @@ class ContentPerformance(Base):
         return (self.clicks / self.impressions) * 100
 
 
+# ─── Social Connections (per-business OAuth tokens) ─────────────────────────
+
+class SocialConnection(Base):
+    """Stores OAuth tokens for each business's connected social media accounts.
+
+    Each business can have one connection per platform (twitter, facebook, instagram).
+    Tokens are obtained via OAuth flows and refreshed automatically when possible.
+    """
+    __tablename__ = "social_connections"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    business_id = Column(Integer, ForeignKey("businesses.id"), nullable=False)
+    platform = Column(String(30), nullable=False)  # "twitter", "facebook", "instagram"
+    access_token = Column(Text, nullable=False)
+    refresh_token = Column(Text, nullable=True)  # Required for token refresh (e.g., Twitter)
+    token_expires_at = Column(DateTime, nullable=True)
+    platform_user_id = Column(String(100), nullable=True)  # Platform-specific user/page ID
+    platform_username = Column(String(100), nullable=True)  # Display name / @handle
+    is_active = Column(Boolean, default=True)
+    connected_at = Column(DateTime, default=utcnow)
+    updated_at = Column(DateTime, default=utcnow, onupdate=utcnow)
+
+    business = relationship("Business", backref="social_connections")
+
+    from sqlalchemy import UniqueConstraint
+    __table_args__ = (UniqueConstraint("business_id", "platform", name="uq_business_platform"),)
+
+
 async def init_db():
     """Create all tables."""
     async with engine.begin() as conn:
