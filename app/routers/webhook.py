@@ -14,7 +14,7 @@ from sqlalchemy import select, func, delete
 from app.config import settings
 from app.models.database import async_session, Message, Session, User
 from app.services import media_service, whatsapp_service
-from app.agents.eeva_agent import run_agent
+from app.agents.orchestrator import run_agent
 
 logger = logging.getLogger(__name__)
 

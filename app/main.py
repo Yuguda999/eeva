@@ -96,7 +96,22 @@ async def health_check():
     return {
         "status": "healthy",
         "service": "eeva",
-        "version": "2.0.0",
-        "model": settings.asi_model,
-        "agents": ["marketing", "catalog", "payment", "store_builder"],
+        "version": "3.0.0",
+        "architecture": "multi-agent-orchestrator",
+        "model": settings.gemini_vision_model,
+        "agents": {
+            "orchestrator": "active",
+            "branding": "active",
+            "content": "active",
+            "distribution": "active",
+            "leads": "active",
+            "optimization": "active",
+        },
+        "direct_tools": 35,
+        "social_apis": {
+            "instagram": bool(settings.instagram_access_token),
+            "facebook": bool(settings.facebook_page_access_token),
+            "whatsapp": bool(settings.whatsapp_access_token),
+        },
     }
+

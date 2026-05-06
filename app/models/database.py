@@ -632,6 +632,160 @@ class Membership(Base):
     def tier_name(self) -> str:
         return self.tier.name if self.tier else "Unknown"
 
+
+# ─── Lead (CRM — potential customers) ───────────────────────────────────────
+
+class Lead(Base):
+    __tablename__ = "leads"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    business_id = Column(Integer, ForeignKey("businesses.id"), nullable=False)
+    phone = Column(String, nullable=False)
+    name = Column(String, nullable=True)
+    email = Column(String, nullable=True)
+    source = Column(String, default="whatsapp")  # whatsapp, storefront, manual, funnel
+    status = Column(String, default="NEW")  # NEW, CONTACTED, QUALIFIED, CONVERTED, LOST
+    score = Column(Integer, default=0)  # 0-100 qualification score
+    notes = Column(Text, nullable=True)
+    tags = Column(Text, nullable=True)  # JSON list of tags
+    last_contact_at = Column(DateTime, nullable=True)
+    converted_at = Column(DateTime, nullable=True)
+    created_at = Column(DateTime, default=utcnow)
+
+    business = relationship("Business", backref="leads")
+
+    def get_tags(self) -> list[str]:
+        if not self.tags:
+            return []
+        try:
+            return json.loads(self.tags)
+        except (json.JSONDecodeError, TypeError):
+            return []
+
+    def set_tags(self, tags: list[str]):
+        self.tags = json.dumps(tags)
+
+
+# ─── Lead Funnel (WhatsApp sales flows) ─────────────────────────────────────
+
+class LeadFunnel(Base):
+    __tablename__ = "lead_funnels"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    business_id = Column(Integer, ForeignKey("businesses.id"), nullable=False)
+    name = Column(String, nullable=False)  # e.g., "Welcome Flow", "Product Inquiry"
+    trigger_keyword = Column(String, nullable=True)  # keyword that triggers this funnel
+    steps = Column(Text, nullable=True)  # JSON list of funnel steps
+    is_active = Column(Boolean, default=True)
+    total_entries = Column(Integer, default=0)  # how many leads entered this funnel
+    total_conversions = Column(Integer, default=0)
+    created_at = Column(DateTime, default=utcnow)
+
+    business = relationship("Business", backref="lead_funnels")
+
+    def get_steps(self) -> list[dict]:
+        if not self.steps:
+            return []
+        try:
+            return json.loads(self.steps)
+        except (json.JSONDecodeError, TypeError):
+            return []
+
+    def set_steps(self, steps: list[dict]):
+        self.steps = json.dumps(steps)
+
+
+# ─── Auto-Reply Templates ───────────────────────────────────────────────────
+
+class AutoReply(Base):
+    __tablename__ = "auto_replies"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    business_id = Column(Integer, ForeignKey("businesses.id"), nullable=False)
+    trigger_type = Column(String, default="keyword")  # keyword, first_message, after_hours
+    trigger_value = Column(String, nullable=True)  # the keyword or condition
+    response_text = Column(Text, nullable=False)
+    is_active = Column(Boolean, default=True)
+    times_triggered = Column(Integer, default=0)
+    created_at = Column(DateTime, default=utcnow)
+
+    business = relationship("Business", backref="auto_replies")
+
+
+# ─── Content Calendar ───────────────────────────────────────────────────────
+
+class ContentCalendar(Base):
+    __tablename__ = "content_calendar"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    business_id = Column(Integer, ForeignKey("businesses.id"), nullable=False)
+    scheduled_date = Column(String, nullable=False)  # YYYY-MM-DD
+    platform = Column(String, nullable=False)  # instagram, facebook, whatsapp
+    content_type = Column(String, default="post")  # post, story, reel, broadcast
+    caption = Column(Text, nullable=True)
+    hashtags = Column(Text, nullable=True)
+    media_prompt = Column(Text, nullable=True)  # AI image/video generation prompt
+    media_url = Column(String, nullable=True)  # generated media URL
+    status = Column(String, default="DRAFT")  # DRAFT, SCHEDULED, POSTED, FAILED
+    performance_id = Column(Integer, ForeignKey("content_performance.id"), nullable=True)
+    created_at = Column(DateTime, default=utcnow)
+    posted_at = Column(DateTime, nullable=True)
+
+    business = relationship("Business", backref="content_calendar")
+    performance = relationship("ContentPerformance", backref="calendar_entry", uselist=False)
+
+
+# ─── Brand Asset (identity artifacts) ───────────────────────────────────────
+
+class BrandAsset(Base):
+    __tablename__ = "brand_assets"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    business_id = Column(Integer, ForeignKey("businesses.id"), nullable=False)
+    asset_type = Column(String, nullable=False)  # brand_voice, slogan, brand_guide, color_palette, tagline
+    content = Column(Text, nullable=False)  # the actual content (text or JSON)
+    version = Column(Integer, default=1)
+    is_active = Column(Boolean, default=True)
+    created_at = Column(DateTime, default=utcnow)
+    updated_at = Column(DateTime, default=utcnow, onupdate=utcnow)
+
+    business = relationship("Business", backref="brand_assets")
+
+
+# ─── Content Performance (engagement tracking) ──────────────────────────────
+
+class ContentPerformance(Base):
+    __tablename__ = "content_performance"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    business_id = Column(Integer, ForeignKey("businesses.id"), nullable=False)
+    content_ref = Column(String, nullable=True)  # reference to content (calendar_id, post URL, etc.)
+    platform = Column(String, nullable=False)  # instagram, facebook, whatsapp
+    impressions = Column(Integer, default=0)
+    clicks = Column(Integer, default=0)
+    engagement_count = Column(Integer, default=0)  # likes, reactions, replies
+    shares = Column(Integer, default=0)
+    conversions = Column(Integer, default=0)  # orders generated
+    revenue_attributed = Column(Float, default=0.0)  # revenue linked to this content
+    utm_campaign = Column(String, nullable=True)  # UTM campaign tag
+    tracked_url = Column(String, nullable=True)  # shortened/tracked URL
+    recorded_at = Column(DateTime, default=utcnow)
+
+    business = relationship("Business", backref="content_performance")
+
+    @property
+    def engagement_rate(self) -> float:
+        if self.impressions == 0:
+            return 0.0
+        return (self.engagement_count / self.impressions) * 100
+
+    @property
+    def click_rate(self) -> float:
+        if self.impressions == 0:
+            return 0.0
+        return (self.clicks / self.impressions) * 100
+
+
 async def init_db():
     """Create all tables."""
     async with engine.begin() as conn:
@@ -642,3 +796,4 @@ async def get_db() -> AsyncSession:
     """Dependency to get a database session."""
     async with async_session() as session:
         yield session
+

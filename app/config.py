@@ -70,6 +70,34 @@ class Settings(BaseSettings):
         description="Base URL for the application (storefront links, payment callbacks)",
     )
 
+    # --- Social Media APIs (optional — gracefully skip if not set) ---
+    instagram_access_token: str = Field(
+        default="",
+        description="Instagram Graph API access token for posting",
+    )
+    instagram_business_account_id: str = Field(
+        default="",
+        description="Instagram Business Account ID",
+    )
+    facebook_page_access_token: str = Field(
+        default="",
+        description="Facebook Page access token for posting",
+    )
+    facebook_page_id: str = Field(
+        default="",
+        description="Facebook Page ID for posting",
+    )
+
+    # --- Media Generation APIs (optional) ---
+    openai_api_key: str = Field(
+        default="",
+        description="OpenAI API key for image/video generation (DALL-E, Sora)",
+    )
+    google_imagen_enabled: bool = Field(
+        default=False,
+        description="Enable Google Imagen for image generation via Gemini",
+    )
+
     # --- WhatsApp API Version ---
     whatsapp_api_version: str = Field(
         default="v21.0",
