@@ -38,7 +38,7 @@ templates = Jinja2Templates(directory="app/templates")
 
 # In-memory session store (move to Redis for production)
 _dashboard_sessions: dict[str, dict] = {}
-SESSION_COOKIE = "eeva_dashboard_session"
+SESSION_COOKIE = "ireo_dashboard_session"
 SESSION_TTL = timedelta(hours=2)
 
 
@@ -119,7 +119,7 @@ async def request_otp(request: Request, slug: str):
         from app.services import whatsapp_service
         await whatsapp_service.send_text_message(
             phone_number=owner.phone_number,
-            text=f"🔐 Your Eeva Dashboard login code is: *{code}*\n\nThis code expires in 10 minutes. Don't share it with anyone.",
+            text=f"🔐 Your Ireo Dashboard login code is: *{code}*\n\nThis code expires in 10 minutes. Don't share it with anyone.",
         )
         logger.info(f"OTP sent to {owner.phone_number[-4:]}")
     except Exception as e:

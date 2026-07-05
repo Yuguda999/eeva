@@ -1,5 +1,5 @@
 """
-Eeva — AI Business Operating System on WhatsApp
+Ireo — AI Business Operating System on WhatsApp
 
 Main FastAPI application.
 """
@@ -36,7 +36,7 @@ logger = logging.getLogger(__name__)
 async def lifespan(app: FastAPI):
     """Startup and shutdown events."""
     # Startup
-    logger.info("🚀 Starting Eeva...")
+    logger.info("🚀 Starting Ireo...")
 
     # Ensure storage directory exists
     os.makedirs(settings.storage_path, exist_ok=True)
@@ -52,19 +52,19 @@ async def lifespan(app: FastAPI):
     logger.info(f"🤖 AI Model: {settings.asi_model}")
     logger.info(f"📱 WhatsApp Phone ID: {settings.whatsapp_phone_number_id}")
     logger.info(f"🌐 Storefront URL: {settings.base_url}/store/{{slug}}")
-    logger.info("✅ Eeva is ready!")
+    logger.info("✅ Ireo is ready!")
 
     yield
 
     # Shutdown
     stop_scheduler()
-    logger.info("👋 Shutting down Eeva...")
+    logger.info("👋 Shutting down Ireo...")
 
 
 # ─── App ─────────────────────────────────────────────────────────────────────
 
 app = FastAPI(
-    title="Eeva — AI Business Platform",
+    title="Ireo — AI Business Platform",
     description="WhatsApp-based AI business operating system",
     version="2.0.0",
     lifespan=lifespan,
@@ -95,7 +95,7 @@ app.include_router(dashboard_router)
 async def health_check():
     return {
         "status": "healthy",
-        "service": "eeva",
+        "service": "ireo",
         "version": "2.0.0",
         "model": settings.asi_model,
         "agents": ["marketing", "catalog", "payment", "store_builder"],

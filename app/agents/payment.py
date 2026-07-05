@@ -19,8 +19,8 @@ async def handle_payment_confirmation(reference: str):
     """Called when Paystack webhook/callback confirms payment.
 
     Handles both single-product orders and cart-based multi-item orders.
-    Cart orders share a payment_reference prefix (e.g. eeva_xxx) while individual
-    order rows have suffixed references (e.g. eeva_xxx_<product_id>).
+    Cart orders share a payment_reference prefix (e.g. ireo_xxx) while individual
+    order rows have suffixed references (e.g. ireo_xxx_<product_id>).
     """
     # Verify with Paystack first
     try:
@@ -52,7 +52,7 @@ async def handle_payment_confirmation(reference: str):
         )
         orders = result.scalars().all()
 
-        # If no exact match, try prefix match (cart orders: eeva_xxx → eeva_xxx_<pid>)
+        # If no exact match, try prefix match (cart orders: ireo_xxx → ireo_xxx_<pid>)
         if not orders:
             result = await session.execute(
                 select(Order).where(Order.payment_reference.like(f"{reference}_%"))

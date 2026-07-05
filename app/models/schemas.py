@@ -1,5 +1,5 @@
 """
-Pydantic schemas and enums for Eeva.
+Pydantic schemas and enums for Ireo.
 """
 
 from enum import Enum

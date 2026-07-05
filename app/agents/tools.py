@@ -542,7 +542,7 @@ async def generate_payment_link(phone_number: str, product_name: str) -> str:
             })
 
         # Create order
-        reference = f"eeva_{uuid.uuid4().hex[:12]}"
+        reference = f"ireo_{uuid.uuid4().hex[:12]}"
         order = Order(
             business_id=target.business_id,
             product_id=target.id,
@@ -558,7 +558,7 @@ async def generate_payment_link(phone_number: str, product_name: str) -> str:
     try:
         txn = await paystack_service.initialize_transaction(
             amount=target.price,
-            email=f"{phone_number}@eeva.store",
+            email=f"{phone_number}@ireo.store",
             reference=reference,
             metadata={
                 "product_id": target.id,

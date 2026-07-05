@@ -505,7 +505,7 @@ async def initiate_payment(
         total_amount = max(total_amount, 0)  # Never negative
 
         # Create order with quantity
-        reference = f"eeva_{uuid.uuid4().hex[:12]}"
+        reference = f"ireo_{uuid.uuid4().hex[:12]}"
         order = Order(
             business_id=business.id,
             product_id=product.id,

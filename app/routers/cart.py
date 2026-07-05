@@ -31,7 +31,7 @@ def _to_media_url(path: str | None) -> str:
 
 templates.env.filters["to_media_url"] = _to_media_url
 
-CART_COOKIE = "eeva_cart_session"
+CART_COOKIE = "ireo_cart_session"
 
 
 # ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -291,7 +291,7 @@ async def cart_checkout(request: Request, slug: str):
 
     # Create one order per cart item, all sharing a cart_reference
     cart_ref = f"cart_{uuid.uuid4().hex[:12]}"
-    payment_ref = f"eeva_{uuid.uuid4().hex[:12]}"
+    payment_ref = f"ireo_{uuid.uuid4().hex[:12]}"
     total = 0
     product_names = []
 

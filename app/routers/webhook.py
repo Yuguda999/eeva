@@ -1,5 +1,5 @@
 """
-Webhook Router — receives WhatsApp messages and passes them to the Eeva agent.
+Webhook Router — receives WhatsApp messages and passes them to the Ireo agent.
 
 This is a thin shell. All intelligence lives in the LangGraph agent.
 """
@@ -14,7 +14,7 @@ from sqlalchemy import select, func, delete
 from app.config import settings
 from app.models.database import async_session, Message, Session, User
 from app.services import media_service, whatsapp_service
-from app.agents.eeva_agent import run_agent
+from app.agents.ireo_agent import run_agent
 
 logger = logging.getLogger(__name__)
 

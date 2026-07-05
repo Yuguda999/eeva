@@ -1,1 +1,1 @@
-# Eeva WhatsApp AI Marketing Assistant
+# Ireo WhatsApp AI Marketing Assistant

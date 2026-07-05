@@ -1,5 +1,5 @@
 """
-Eeva Configuration — loads settings from .env file.
+Ireo Configuration — loads settings from .env file.
 """
 
 import logging
@@ -38,7 +38,7 @@ class Settings(BaseSettings):
     whatsapp_access_token: str = Field(..., description="WhatsApp Cloud API access token")
     whatsapp_phone_number_id: str = Field(..., description="WhatsApp phone number ID")
     whatsapp_verify_token: str = Field(
-        default="eeva_verify_secret_2024",
+        default="ireo_verify_secret_2024",
         description="Webhook verification token",
     )
 
@@ -54,7 +54,7 @@ class Settings(BaseSettings):
 
     # --- Database ---
     database_url: str = Field(
-        default="sqlite+aiosqlite:///./eeva.db",
+        default="sqlite+aiosqlite:///./ireo.db",
         description="Database connection URL",
     )
 

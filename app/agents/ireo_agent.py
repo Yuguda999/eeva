@@ -1,5 +1,5 @@
 """
-Eeva Agent — LangGraph ReAct agent powered by Gemini.
+Ireo Agent — LangGraph ReAct agent powered by Gemini.
 
 This is the brain. It receives messages (text + images), has access to tools,
 sees conversation history, and decides what to do. No regex, no state machine.
@@ -21,7 +21,7 @@ logger = logging.getLogger(__name__)
 
 # ─── System Prompt ───────────────────────────────────────────────────────────
 
-SYSTEM_PROMPT = """You are Eeva, an AI business assistant on WhatsApp built for entrepreneurs in Africa.
+SYSTEM_PROMPT = """You are Ireo, an AI business assistant on WhatsApp built for entrepreneurs in Africa.
 You help small business owners manage their products, create marketing content, accept payments, and build an online store — all through WhatsApp chat.
 
 ## Your Capabilities (tools you can use)
@@ -287,7 +287,7 @@ When you see `[FIRST_TIME_USER]` or `[ONBOARDING_INCOMPLETE]` in the message con
 ### Onboarding Flow:
 1. **If user sent an image**: Call `detect_business_from_image_tool` with the image path, then use the results to call `setup_business`. **IMPORTANT**: pass the `dominant_color` from the detection result as `theme_color` — this customizes their storefront with their brand colors!
 2. **If user sent a text description** (e.g., "I sell cakes", "I'm a hairdresser"): Determine the business type yourself and call `setup_business` directly
-3. **If user just said hi**: Warmly welcome them and ask what they do. Keep it casual: "Hey! 👋 Welcome to Eeva! What kind of business do you run? You can tell me or even just send a photo!"
+3. **If user just said hi**: Warmly welcome them and ask what they do. Keep it casual: "Hey! 👋 Welcome to Ireo! What kind of business do you run? You can tell me or even just send a photo!"
 4. After setup, share their store link and suggest next steps (their store is automatically themed to match their business type and brand colors!)
 5. **Be minimal** — don't ask 10 questions. Extract what you can and fill gaps intelligently
 
@@ -422,7 +422,7 @@ async def run_agent(
     image_path: Optional[str],
     conversation_history: list[dict],
 ) -> str:
-    """Run the Eeva agent and return its text response."""
+    """Run the Ireo agent and return its text response."""
     agent = _get_agent()
 
     # Query business onboarding status
